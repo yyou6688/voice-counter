@@ -57,6 +57,11 @@ body.night .mic{background:var(--night);color:var(--night-ink)}
 .type input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:17px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 .type button{flex:0 0 76px;font-size:17px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
 .hide{display:none}
+.pausebtn{width:100%;min-height:56px;margin-top:8px;font-size:20px;font-weight:600;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.pausebtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#eff{white-space:pre-line}
+.throw{color:var(--muted);font-size:15px;margin-top:6px}
+.throw select{font:inherit;font-size:16px;padding:2px 4px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
 .card .k{color:var(--muted);font-size:14px}.card .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}.card .s{color:var(--muted);font-size:13px}
@@ -84,9 +89,12 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
       <div class="label" id="lbl">白天场评论总数</div>
       <div class="num" id="num">0</div>
       <div class="last" id="last"></div>
+      <div class="last" id="eff"></div>
+      <div class="throw">超过 <select id="th"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select> 分钟没输入，算停顿</div>
     </div>
     <button class="mic" id="mic">🎤 点一下开始听</button>
-    <div class="heard" id="heard">说“二十”“加五十”“一百二”会累加；说“撤销”撤销上一条；说“晚上场”“白天场”切换场次</div>
+    <button class="pausebtn" id="pause">⏸ 暂停</button>
+    <div class="heard" id="heard">说“二十”“加五十”“一百二”会累加；说“撤销”撤销上一条；说“晚上场”“白天场”切换场次；说“暂停”“继续”控制休息</div>
     <div class="note hide" id="vnote"></div>
 
     <div class="grid">
@@ -123,8 +131,59 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     $("lbl").textContent=(sess==="d"?"白天场":"晚上场")+"评论总数";
     $("num").textContent=sum(a);
     $("last").textContent=a.length?("上一条 +"+a[a.length-1]+"，共 "+a.length+" 条"):"还没有记录";
+    syncPause();showEff(a);
   }
-  function add(n){arr().push(n);save();render()}
+  function tsa(){var a=arr(),r=data[date],k=sess+"t",t=r[k]||(r[k]=[]);while(t.length<a.length)t.unshift(null);return t}
+  function add(n){var a=arr(),t=tsa(),now=Date.now(),o=openP();if(o)o.e=now;a.push(n);t.push(now);save();render()}
+  function pts(a,t){var p=[],off=a.length-(t?t.length:0),i;for(i=0;i<a.length;i++){var x=(t&&i>=off)?t[i-off]:null;if(x)p.push({n:a[i],t:x})}return p}
+  var TH=3;
+  try{var q=parseFloat(localStorage.getItem("voice-counter-th"));if(q>0)TH=q}catch(e){}
+  // 手动暂停记在 data[date][sess+"p"]，每项 {s:开始,e:结束或null}
+  function pl(){var r=data[date]||(data[date]={d:[],n:[]});return r[sess+"p"]||(r[sess+"p"]=[])}
+  function openP(){var l=(data[date]&&data[date][sess+"p"])||[],x=l[l.length-1];return(x&&x.e==null)?x:null}
+  function pauseOn(){if(!openP()){pl().push({s:Date.now(),e:null});save();render()}}
+  function pauseOff(){var o=openP();if(o){o.e=Date.now();save();render()}}
+  function syncPause(){var o=openP();$("pause").textContent=o?"▶ 继续":"⏸ 暂停";$("pause").classList.toggle("on",!!o)}
+  function ovl(x,y,list){var o=0,now=Date.now();(list||[]).forEach(function(q){var e=q.e==null?now:q.e;o+=Math.max(0,Math.min(y,e)-Math.max(x,q.s))});return o/60000}
+  // 相邻两次输入之间：先扣掉手动暂停；剩余时间超过 TH 分钟算自动停顿，其余算有效记录
+  function analyze(p,th,list){
+    var add=0,mins=0,pm=0,pa=0,pn=0,i;
+    for(i=1;i<p.length;i++){
+      var gap=(p[i].t-p[i-1].t)/60000,ov=ovl(p[i-1].t,p[i].t,list),g=gap-ov;
+      pm+=ov;
+      if(ov>0&&g<0.25)continue;
+      if(g>th){pa+=g;pn++}else{mins+=g;add+=p[i].n}
+    }
+    if(mins<0.5)return null;
+    return{per:add/mins,add:add,mins:mins,pm:pm,pa:pa,pn:pn};
+  }
+  function f(v){return v>=10?String(Math.round(v)):String(Math.round(v*10)/10)}
+  function showEff(a){
+    var r=data[date],t=r&&r[sess+"t"],list=r&&r[sess+"p"],p=pts(a,t),e=$("eff"),lines=[],op=openP(),now=Date.now();
+    if(op&&now-op.s<43200000)lines.push("⏸ 已暂停 "+Math.max(1,Math.round((now-op.s)/60000))+" 分钟（点“继续”或直接报数字）");
+    else if(p.length){var idle=(now-p[p.length-1].t)/60000;if(idle<720)lines.push(idle>TH?"⏸ 已停顿 "+Math.max(1,Math.round(idle))+" 分钟（自动判断）":"● 正在记录")}
+    var all=analyze(p,TH,list);
+    if(all){
+      var rc=p.length>=3?analyze(p.slice(-6),TH,list):null,parts=[];
+      lines.push("平均 "+f(all.per)+" 条/分钟（约 "+Math.round(all.per*60)+" 条/小时）"+(rc?" · 最近 "+f(rc.per)+" 条/分钟":""));
+      if(all.pm>=0.5)parts.push("手动 "+Math.round(all.pm)+" 分钟");
+      if(all.pn)parts.push("自动 "+all.pn+" 次，约 "+Math.round(all.pa)+" 分钟");
+      lines.push("有效记录 "+Math.round(all.mins)+" 分钟"+(parts.length?" · 休息："+parts.join("；"):""));
+    }else if(a.length)lines.push("再记几条（间隔半分钟以上），就能算出速度");
+    e.textContent=lines.join("\n");
+  }
+  function aggRate(sk){
+    var ad=0,mn=0;
+    Object.keys(data).forEach(function(k){var r=data[k];if(!r)return;var x=analyze(pts(r[sk]||[],r[sk+"t"]),TH,r[sk+"p"]);if(x){ad+=x.add;mn+=x.mins}});
+    return mn>0?ad/mn:null;
+  }
+  $("pause").onclick=function(){if(openP())pauseOff();else pauseOn()};
+  $("th").value=String(TH);
+  $("th").onchange=function(){
+    TH=parseFloat(this.value);try{localStorage.setItem("voice-counter-th",String(TH))}catch(e){}
+    render();if(!$("pS").classList.contains("hide"))renderStats();
+  };
+  setInterval(function(){if(!$("pC").classList.contains("hide"))showEff((data[date]&&data[date][sess])||[])},5000);
 
   function parseNum(s){
     s=String(s).replace(/[\s，,。.．、！!？?]/g,"").replace(/^[加+]/,"");
@@ -142,13 +201,15 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     var t=String(text).replace(/[\s，,。.！!？?]/g,"");
     $("heard").textContent="听到："+text;
     if(/撤销|撤回|删除|退回|取消/.test(t)){undo();return}
+    if(/暂停|休息/.test(t)){pauseOn();return}
+    if(/继续|恢复/.test(t)){pauseOff();return}
     if(/晚上场|晚场|晚上/.test(t)){sess="n";render();return}
     if(/白天场|白天|日场/.test(t)){sess="d";render();return}
     var ms=t.match(/\d+|[零〇一二两三四五六七八九十百千]+/g),ok=0;
     (ms||[]).forEach(function(x){var n=parseNum(x);if(n>0&&n<100000){add(n);ok++}});
     if(!ok)$("heard").textContent="没听懂：“"+text+"”";
   }
-  function undo(){arr().pop();cleanup();save();render()}
+  function undo(){var a=arr(),t=tsa();a.pop();t.pop();cleanup();save();render()}
 
   // ---- 语音 ----
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,want=false,lock=null;
@@ -187,7 +248,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
   $("inp").onkeydown=function(e){if(e.key==="Enter")manual()};
   document.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){add(parseInt(b.getAttribute("data-add"),10))}});
   $("undo").onclick=undo;
-  $("reset").onclick=function(){var a=arr();if(a.length&&confirm("确定清零"+date+(sess==="d"?"白天场":"晚上场")+"吗？")){a.length=0;cleanup();save();render()}};
+  $("reset").onclick=function(){var a=arr();if(a.length&&confirm("确定清零"+date+(sess==="d"?"白天场":"晚上场")+"吗？")){a.length=0;data[date][sess+"t"]=[];data[date][sess+"p"]=[];cleanup();save();render()}};
   $("sD").onclick=function(){sess="d";render()};$("sN").onclick=function(){sess="n";render()};
   $("date").onchange=function(){if(this.value){date=this.value;render()}};
 
@@ -200,10 +261,11 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
   }
   function card(k,v,s){return'<div class="card"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
   function renderStats(){
-    cleanup();var rs=rows(),st=stat(rs),mx=0;
+    cleanup();var rs=rows(),st=stat(rs),mx=0,rd=aggRate("d"),rn=aggRate("n");
     rs.forEach(function(r){mx=Math.max(mx,r.d,r.n)});
     $("cards").innerHTML=card("全部合计",st.D+st.N,"共 "+rs.length+" 天")+card("单场最高",mx,"白天或晚上")+
-      card("白天场",st.D,st.nd+" 场 · 场均 "+st.ad)+card("晚上场",st.N,st.nn+" 场 · 场均 "+st.an);
+      card("白天场",st.D,st.nd+" 场 · 场均 "+st.ad)+card("晚上场",st.N,st.nn+" 场 · 场均 "+st.an)+
+      card("白天场速度",rd===null?"-":f(rd),"条/分钟，不含停顿")+card("晚上场速度",rn===null?"-":f(rn),"条/分钟，不含停顿");
     if(!rs.length){$("tw").innerHTML='<div class="empty">还没有记录</div>';return}
     var h='<table><tr><th>日期</th><th>白天</th><th>晚上</th><th>合计</th><th></th></tr>';
     rs.forEach(function(r){h+='<tr><td>'+r.k.slice(5)+'</td><td>'+(r.hd?r.d:"-")+'</td><td>'+(r.hn?r.n:"-")+'</td><td>'+(r.d+r.n)+'</td><td><button data-del="'+r.k+'">删除</button></td></tr>'});
