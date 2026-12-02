@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="语音计数">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>语音计数</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f3f6f4; --surface:#fff; --ink:#16231d; --muted:#5d6e65; --line:#d5dfd9;
+  --accent:#0f7a5c; --accent-ink:#fff; --night:#3b4a9c; --night-ink:#fff; --danger:#b3402f; --live:#c93a2b;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101a15; --surface:#1a2822; --ink:#e8f1ec; --muted:#93a69b; --line:#2b3d34;
+    --accent:#3fc496; --accent-ink:#06261b; --night:#8d9cf0; --night-ink:#11163a; --danger:#e0806f; --live:#ff6b5a;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:10px 12px 28px}
+button{font:inherit;border:0;border-radius:14px;cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1;min-height:44px;font-size:17px;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar input{flex:1.1;min-width:0;min-height:46px;font:inherit;font-size:16px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.seg{display:flex;flex:1.4;gap:6px}
+.seg button{flex:1;min-height:46px;font-size:18px;font-weight:600;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.seg button.on.d{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg button.on.n{background:var(--night);color:var(--night-ink);border-color:var(--night)}
+.total{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center}
+.total .label{color:var(--muted);font-size:16px}
+.total .num{font-size:clamp(72px,26vw,120px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.total .last{color:var(--muted);font-size:15px;min-height:20px}
+.mic{width:100%;min-height:84px;margin-top:10px;font-size:24px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
+body.night .mic{background:var(--night);color:var(--night-ink)}
+.mic.live{background:var(--live)!important;color:#fff!important}
+.heard{min-height:44px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px dashed var(--line);color:var(--ink);font-size:17px}
+.note{margin-top:8px;color:var(--muted);font-size:14px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.grid button{min-height:54px;font-size:20px;font-weight:600;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{flex:1;min-height:48px;background:var(--surface);color:var(--ink);border:2px solid var(--line);font-size:17px}
+.danger{color:var(--danger)!important}
+.type{display:flex;gap:8px;margin-top:8px}
+.type input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:17px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.type button{flex:0 0 76px;font-size:17px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
+.hide{display:none}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card .k{color:var(--muted);font-size:14px}.card .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}.card .s{color:var(--muted);font-size:13px}
+.tw{overflow-x:auto;margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:14px}tr:last-child td{border-bottom:0}
+td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;color:var(--danger);border:1px solid var(--line);border-radius:10px}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.exp button{width:100%;min-height:52px;margin-top:12px;font-size:17px;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.toast{text-align:center;color:var(--muted);min-height:20px;margin-top:6px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <nav class="tabs"><button id="tC" class="on">计数</button><button id="tS">统计</button></nav>
+
+  <section id="pC">
+    <div class="bar">
+      <input type="date" id="date" aria-label="日期">
+      <div class="seg"><button id="sD" class="d on">白天场</button><button id="sN" class="n">晚上场</button></div>
+    </div>
+    <div class="total" aria-live="polite">
+      <div class="label" id="lbl">白天场评论总数</div>
+      <div class="num" id="num">0</div>
+      <div class="last" id="last"></div>
+    </div>
+    <button class="mic" id="mic">🎤 点一下开始听</button>
+    <div class="heard" id="heard">说“二十”“加五十”“一百二”会累加；说“撤销”撤销上一条；说“晚上场”“白天场”切换场次</div>
+    <div class="note hide" id="vnote"></div>
+
+    <div class="grid">
+      <button data-add="5">+5</button><button data-add="10">+10</button>
+      <button data-add="20">+20</button><button data-add="50">+50</button>
+    </div>
+    <div class="type"><input id="inp" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="打字也行，例如：二十 或 35"><button id="go">加上</button></div>
+    <div class="row"><button id="undo">撤销上一次</button><button id="reset" class="danger">清零本场</button></div>
+  </section>
+
+  <section id="pS" class="hide">
+    <div class="cards" id="cards"></div>
+    <div class="tw" id="tw"></div>
+    <div class="exp"><button id="copy">复制统计文字</button><div class="toast" id="toast"></div></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY="voice-counter-v1",$=function(i){return document.getElementById(i)};
+  var data={};
+  try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&typeof o==="object")data=o}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+  function today(){var t=new Date(),m=t.getMonth()+1,d=t.getDate();return t.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d}
+  var date=today(),sess=(new Date().getHours()<18)?"d":"n";
+  var sum=function(a){return (a||[]).reduce(function(x,y){return x+y},0)};
+  function arr(){var r=data[date]||(data[date]={d:[],n:[]});return r[sess]}
+  function cleanup(){Object.keys(data).forEach(function(k){var r=data[k];if(!r||(!(r.d&&r.d.length)&&!(r.n&&r.n.length)))delete data[k]})}
+  function render(){
+    $("date").value=date;
+    $("sD").classList.toggle("on",sess==="d");$("sN").classList.toggle("on",sess==="n");
+    document.body.classList.toggle("night",sess==="n");
+    var a=(data[date]&&data[date][sess])||[];
+    $("lbl").textContent=(sess==="d"?"白天场":"晚上场")+"评论总数";
+    $("num").textContent=sum(a);
+    $("last").textContent=a.length?("上一条 +"+a[a.length-1]+"，共 "+a.length+" 条"):"还没有记录";
+  }
+  function add(n){arr().push(n);save();render()}
+
+  function parseNum(s){
+    s=String(s).replace(/[\s，,。.．、！!？?]/g,"").replace(/^[加+]/,"");
+    if(/^\d+$/.test(s))return parseInt(s,10);
+    var m={"零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9},u={"十":10,"百":100,"千":1000},t=0,c=0,lu=0,i,ch;
+    if(!s)return NaN;
+    for(i=0;i<s.length;i++){ch=s.charAt(i);
+      if(m.hasOwnProperty(ch)){c=m[ch]}
+      else if(u.hasOwnProperty(ch)){t+=(c||1)*u[ch];lu=u[ch];c=0}
+      else return NaN}
+    if(c>0&&lu>=100&&u.hasOwnProperty(s.charAt(s.length-2)))c=c*lu/10;
+    return t+c;
+  }
+  function handle(text){
+    var t=String(text).replace(/[\s，,。.！!？?]/g,"");
+    $("heard").textContent="听到："+text;
+    if(/撤销|撤回|删除|退回|取消/.test(t)){undo();return}
+    if(/晚上场|晚场|晚上/.test(t)){sess="n";render();return}
+    if(/白天场|白天|日场/.test(t)){sess="d";render();return}
+    var ms=t.match(/\d+|[零〇一二两三四五六七八九十百千]+/g),ok=0;
+    (ms||[]).forEach(function(x){var n=parseNum(x);if(n>0&&n<100000){add(n);ok++}});
+    if(!ok)$("heard").textContent="没听懂：“"+text+"”";
+  }
+  function undo(){arr().pop();cleanup();save();render()}
+
+  // ---- 语音 ----
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,want=false,lock=null;
+  function vnote(t){var e=$("vnote");e.textContent=t;e.classList.toggle("hide",!t)}
+  function micUI(on){$("mic").classList.toggle("live",on);$("mic").textContent=on?"🔴 正在听…点一下停止":"🎤 点一下开始听"}
+  function begin(){
+    rec=new SR();rec.lang="zh-CN";rec.continuous=true;rec.interimResults=true;
+    rec.onresult=function(e){
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var r=e.results[i];
+        if(r.isFinal)handle(r[0].transcript);else $("heard").textContent="听："+r[0].transcript;
+      }
+    };
+    rec.onerror=function(e){
+      if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+        want=false;micUI(false);vnote("麦克风没有开启。请在“设置 → Safari → 麦克风”允许，并在设置里打开“键盘 → 启用听写”，然后刷新页面重试。");
+      }
+    };
+    rec.onend=function(){if(want)setTimeout(function(){try{begin()}catch(e){}},300);else micUI(false)};
+    try{rec.start();micUI(true)}catch(e){}
+  }
+  async function keepAwake(){try{if(navigator.wakeLock)lock=await navigator.wakeLock.request("screen")}catch(e){}}
+  $("mic").onclick=function(){
+    if(!SR){vnote("这个浏览器不支持语音识别。请用 iPhone 的 Safari 打开，或用下面的打字框和按钮。");return}
+    if(want){want=false;try{rec.stop()}catch(e){}micUI(false);try{if(lock)lock.release()}catch(e){}return}
+    want=true;vnote("");keepAwake();begin();
+  };
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&want)keepAwake()});
+
+  // ---- 手动输入 ----
+  function manual(){
+    var v=$("inp").value;if(!v.trim()){$("inp").focus();return}
+    handle(v);$("inp").value="";$("inp").focus();
+  }
+  $("go").onclick=manual;
+  $("inp").onkeydown=function(e){if(e.key==="Enter")manual()};
+  document.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){add(parseInt(b.getAttribute("data-add"),10))}});
+  $("undo").onclick=undo;
+  $("reset").onclick=function(){var a=arr();if(a.length&&confirm("确定清零"+date+(sess==="d"?"白天场":"晚上场")+"吗？")){a.length=0;cleanup();save();render()}};
+  $("sD").onclick=function(){sess="d";render()};$("sN").onclick=function(){sess="n";render()};
+  $("date").onchange=function(){if(this.value){date=this.value;render()}};
+
+  // ---- 统计 ----
+  function rows(){return Object.keys(data).sort().reverse().map(function(k){var r=data[k];return{k:k,d:sum(r.d),n:sum(r.n),hd:(r.d||[]).length>0,hn:(r.n||[]).length>0}})}
+  function stat(rs){
+    var dd=rs.filter(function(r){return r.hd}),nn=rs.filter(function(r){return r.hn});
+    var D=dd.reduce(function(a,r){return a+r.d},0),N=nn.reduce(function(a,r){return a+r.n},0);
+    return{D:D,N:N,nd:dd.length,nn:nn.length,ad:dd.length?Math.round(D/dd.length):0,an:nn.length?Math.round(N/nn.length):0};
+  }
+  function card(k,v,s){return'<div class="card"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
+  function renderStats(){
+    cleanup();var rs=rows(),st=stat(rs),mx=0;
+    rs.forEach(function(r){mx=Math.max(mx,r.d,r.n)});
+    $("cards").innerHTML=card("全部合计",st.D+st.N,"共 "+rs.length+" 天")+card("单场最高",mx,"白天或晚上")+
+      card("白天场",st.D,st.nd+" 场 · 场均 "+st.ad)+card("晚上场",st.N,st.nn+" 场 · 场均 "+st.an);
+    if(!rs.length){$("tw").innerHTML='<div class="empty">还没有记录</div>';return}
+    var h='<table><tr><th>日期</th><th>白天</th><th>晚上</th><th>合计</th><th></th></tr>';
+    rs.forEach(function(r){h+='<tr><td>'+r.k.slice(5)+'</td><td>'+(r.hd?r.d:"-")+'</td><td>'+(r.hn?r.n:"-")+'</td><td>'+(r.d+r.n)+'</td><td><button data-del="'+r.k+'">删除</button></td></tr>'});
+    $("tw").innerHTML=h+'</table>';
+    $("tw").querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){
+      var k=b.getAttribute("data-del");if(confirm("删除 "+k+" 全天的记录吗？")){delete data[k];save();renderStats();render()}}});
+  }
+  function show(w){
+    $("pC").classList.toggle("hide",w!=="c");$("pS").classList.toggle("hide",w!=="s");
+    $("tC").classList.toggle("on",w==="c");$("tS").classList.toggle("on",w==="s");
+    if(w==="s")renderStats();else render();
+  }
+  $("tC").onclick=function(){show("c")};$("tS").onclick=function(){show("s")};
+  $("copy").onclick=function(){
+    var rs=rows().slice().reverse(),st=stat(rs);
+    var t="日期\t白天场\t晚上场\t合计\n"+rs.map(function(r){return r.k+"\t"+(r.hd?r.d:"-")+"\t"+(r.hn?r.n:"-")+"\t"+(r.d+r.n)}).join("\n")+
+      "\n白天场合计 "+st.D+"（"+st.nd+"场，场均"+st.ad+"）；晚上场合计 "+st.N+"（"+st.nn+"场，场均"+st.an+"）";
+    function ok(){$("toast").textContent="已复制"}function fail(){$("toast").textContent="复制失败，请手动复制"}
+    try{navigator.clipboard.writeText(t).then(ok,fail)}catch(e){fail()}
+  };
+  render();
+})();
+</script>
+</body>
+</html>
