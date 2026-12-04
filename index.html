@@ -58,6 +58,8 @@ body.night .mic{background:var(--night);color:var(--night-ink)}
 .type input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:17px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 .type button{flex:0 0 76px;font-size:17px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
 .hide{display:none}
+.loghrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.clock{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .accts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .acct{flex:1 1 auto;min-width:84px;min-height:56px;padding:6px 12px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--line);font-size:16px;line-height:1.25;text-align:center}
 .acct b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
@@ -107,7 +109,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
       <div class="last" id="eff"></div>
       <div class="throw">超过 <select id="th"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select> 分钟没输入，算停顿</div>
     </div>
-    <div class="logh">本场记录（最新一条，点右边三角看更早的）</div>
+    <div class="logh loghrow"><span>本场记录</span><span class="clock" id="clock" aria-label="当前时间">--:--:--</span></div>
     <ol id="log"></ol>
     <div class="accts" id="accts"></div>
     <div class="mrow">
@@ -305,6 +307,8 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     Object.keys(data).forEach(function(k){var r=data[k];if(!r)return;var x=analyze(pts(r[sk]||[],r[sk+"t"]),TH,r[sk+"p"]);if(x){ad+=x.add;mn+=x.mins}});
     return mn>0?ad/mn:null;
   }
+  function tick(){$("clock").textContent=hms(Date.now())}
+  tick();setInterval(tick,1000);
   $("pause").onclick=function(){if(openP())pauseOff();else pauseOn()};
   $("th").value=String(TH);
   $("th").onchange=function(){
