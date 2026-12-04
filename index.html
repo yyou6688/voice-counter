@@ -58,6 +58,19 @@ body.night .mic{background:var(--night);color:var(--night-ink)}
 .type input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:17px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 .type button{flex:0 0 76px;font-size:17px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
 .hide{display:none}
+.accts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acct{flex:1 1 auto;min-width:84px;min-height:56px;padding:6px 12px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--line);font-size:16px;line-height:1.25;text-align:center}
+.acct b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.acct.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acct.small{flex:0 0 52px;min-width:0;font-size:22px;padding:6px 0}
+#log .ac{color:var(--muted);font-size:15px;align-self:center}
+.total{transition:box-shadow .2s,border-color .2s}
+.total.flash{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent)}
+.logh{color:var(--muted);font-size:15px;margin-top:10px}
+#log{list-style:none;margin:6px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;max-height:176px;overflow-y:auto}
+#log li{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:17px;font-variant-numeric:tabular-nums}
+#log li:last-child{border-bottom:0}
+#log .tm{color:var(--muted)}#log .nn{font-weight:700}#log .rt{color:var(--muted);font-size:14px;align-self:center}
 .pausebtn{flex:1;min-width:0;min-height:84px;font-size:20px;font-weight:700;background:var(--surface);color:var(--ink);border:2px solid var(--line)}
 .pausebtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #eff{white-space:pre-line}
@@ -93,6 +106,9 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
       <div class="last" id="eff"></div>
       <div class="throw">超过 <select id="th"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select> 分钟没输入，算停顿</div>
     </div>
+    <div class="logh">本场记录（新的在上，核对有没有漏）</div>
+    <ol id="log"></ol>
+    <div class="accts" id="accts"></div>
     <div class="mrow">
       <button class="mic" id="mic">🎤 点一下开始听</button>
       <button class="pausebtn" id="pause">⏸ 暂停</button>
@@ -111,6 +127,10 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
   <section id="pS" class="hide">
     <div class="cards" id="cards"></div>
     <div class="tw" id="tw"></div>
+    <div class="logh">各账号合计</div>
+    <div class="tw" id="acw"></div>
+    <div class="logh">按日期，各账号条数</div>
+    <div class="tw" id="acw2"></div>
     <div class="exp"><button id="copy">复制统计文字</button><div class="toast" id="toast"></div></div>
   </section>
 </main>
@@ -133,15 +153,107 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     var a=(data[date]&&data[date][sess])||[];
     $("lbl").textContent=(sess==="d"?"白天场":"晚上场")+"评论总数";
     $("num").textContent=sum(a);
-    $("last").textContent=a.length?("上一条 +"+a[a.length-1]+"，共 "+a.length+" 条"):"还没有记录";
-    syncPause();showEff(a);
+    $("last").textContent=a.length?("✓ 上一条 +"+a[a.length-1]+"（"+hms(tsOf(a)[a.length-1])+"，"+nameOf(accOf(a)[a.length-1])+"），共 "+a.length+" 条"):"还没有记录";
+    syncPause();showEff(a);renderLog(a);renderAccts(a);
   }
   function tsa(){var a=arr(),r=data[date],k=sess+"t",t=r[k]||(r[k]=[]);while(t.length<a.length)t.unshift(null);return t}
-  function add(n){var a=arr(),t=tsa(),now=Date.now(),o=openP();if(o)o.e=now;a.push(n);t.push(now);save();render()}
+  function add(n){var a=arr(),t=tsa(),c=csa(),now=Date.now(),o=openP();if(o)o.e=now;a.push(n);t.push(now);c.push(cur);save();render();flash()}
   function pts(a,t){var p=[],off=a.length-(t?t.length:0),i;for(i=0;i<a.length;i++){var x=(t&&i>=off)?t[i-off]:null;if(x)p.push({n:a[i],t:x})}return p}
   var TH=3;
   try{var q=parseFloat(localStorage.getItem("voice-counter-th"));if(q>0)TH=q}catch(e){}
   // 手动暂停记在 data[date][sess+"p"]，每项 {s:开始,e:结束或null}
+  function hms(ts){if(!ts)return"--:--:--";var d=new Date(ts),z=function(x){return(x<10?"0":"")+x};return z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds())}
+  function tsOf(a){var r=data[date],t=(r&&r[sess+"t"])||[],off=a.length-t.length;return a.map(function(_,i){return i>=off?t[i-off]:null})}
+  function flash(){var b=document.querySelector(".total");if(!b)return;b.classList.add("flash");setTimeout(function(){b.classList.remove("flash")},600)}
+  var AK="voice-counter-accts",CK="voice-counter-cur",accts=[{id:"a1",name:"账号1"}],cur="a1";
+  try{var q0=JSON.parse(localStorage.getItem(AK));if(Array.isArray(q0)&&q0.length)accts=q0}catch(e){}
+  try{var c0=localStorage.getItem(CK);cur=accts.some(function(x){return x.id===c0})?c0:accts[0].id}catch(e){cur=accts[0].id}
+  function saveAccts(){try{localStorage.setItem(AK,JSON.stringify(accts));localStorage.setItem(CK,cur)}catch(e){}}
+  function nameOf(id){for(var i=0;i<accts.length;i++)if(accts[i].id===id)return accts[i].name;return id}
+  function csa(){var a=arr(),r=data[date],k=sess+"c",c=r[k]||(r[k]=[]);while(c.length<a.length)c.unshift("a1");return c}
+  function accOf(a){var r=data[date],c=(r&&r[sess+"c"])||[],off=a.length-c.length;return a.map(function(_,i){return i>=off?c[i-off]:"a1"})}
+  function addAcct(){
+    var n=prompt("新账号的名称？","账号"+(accts.length+1));
+    if(n&&n.trim()){var id="a"+Date.now();accts.push({id:id,name:n.trim()});cur=id;saveAccts();render()}
+  }
+  function renameAcct(){
+    var n=prompt("把“"+nameOf(cur)+"”改成？",nameOf(cur));
+    if(n&&n.trim()){accts.forEach(function(x){if(x.id===cur)x.name=n.trim()});saveAccts();render()}
+  }
+  function renderAccts(a){
+    var box=$("accts"),cs=accOf(a),sums={},i;
+    for(i=0;i<a.length;i++)sums[cs[i]]=(sums[cs[i]]||0)+a[i];
+    box.innerHTML="";
+    accts.forEach(function(x){
+      var b=document.createElement("button"),n=document.createElement("b");
+      b.className="acct"+(x.id===cur?" on":"");
+      b.appendChild(document.createTextNode(x.name));
+      n.textContent=sums[x.id]||0;b.appendChild(n);
+      b.onclick=function(){cur=x.id;saveAccts();render()};
+      box.appendChild(b);
+    });
+    [["＋",addAcct,"新增账号"],["✎",renameAcct,"给当前账号改名"]].forEach(function(y){
+      var b=document.createElement("button");b.className="acct small";b.textContent=y[0];b.setAttribute("aria-label",y[2]);b.onclick=y[1];box.appendChild(b);
+    });
+  }
+  function acctSums(){
+    var m={};
+    Object.keys(data).forEach(function(k){
+      var r=data[k];if(!r)return;
+      ["d","n"].forEach(function(x){
+        var a=r[x]||[],c=r[x+"c"]||[],off=a.length-c.length,i;
+        for(i=0;i<a.length;i++){var id=i>=off?c[i-off]:"a1";(m[id]||(m[id]={d:0,n:0}))[x]+=a[i]}
+      });
+    });
+    return m;
+  }
+  function acctRows(){
+    var m=acctSums(),ids=accts.map(function(x){return x.id});
+    Object.keys(m).forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});
+    return ids.map(function(id){var v=m[id]||{d:0,n:0};return{name:nameOf(id),d:v.d,n:v.n}});
+  }
+  function renderAcw(){
+    var rs=acctRows(),h='<table><tr><th>账号</th><th>白天</th><th>晚上</th><th>合计</th></tr>';
+    rs.forEach(function(r){h+="<tr><td></td><td>"+r.d+"</td><td>"+r.n+"</td><td>"+(r.d+r.n)+"</td></tr>"});
+    $("acw").innerHTML=h+"</table>";
+    var tds=$("acw").querySelectorAll("tr td:first-child");
+    rs.forEach(function(r,i){tds[i].textContent=r.name});
+  }
+  function renderAcw2(){
+    var by={},ids=accts.map(function(x){return x.id}),box=$("acw2");
+    Object.keys(data).forEach(function(k){
+      var r=data[k];if(!r)return;
+      ["d","n"].forEach(function(x){
+        var a=r[x]||[],c=r[x+"c"]||[],off=a.length-c.length,i;
+        for(i=0;i<a.length;i++){var id=i>=off?c[i-off]:"a1";by[k]=by[k]||{};by[k][id]=(by[k][id]||0)+a[i];if(ids.indexOf(id)<0)ids.push(id)}
+      });
+    });
+    var days=Object.keys(by).sort().reverse(),tb=document.createElement("table"),tr=document.createElement("tr");
+    box.innerHTML="";box.style.display=days.length?"":"none";
+    if(!days.length)return;
+    function cell(tag,txt){var e=document.createElement(tag);e.textContent=txt;tr.appendChild(e)}
+    cell("th","日期");ids.forEach(function(id){cell("th",nameOf(id))});cell("th","合计");tb.appendChild(tr);
+    days.forEach(function(k){
+      tr=document.createElement("tr");cell("td",k.slice(5));var tot=0;
+      ids.forEach(function(id){var v=by[k][id]||0;tot+=v;cell("td",v||"-")});
+      cell("td",tot);tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+  }
+  function acctText(){
+    return "\n各账号（白天/晚上/合计）：\n"+acctRows().map(function(r){return r.name+"\t"+r.d+"\t"+r.n+"\t"+(r.d+r.n)}).join("\n");
+  }
+  function renderLog(a){
+    var ts=tsOf(a),cs=accOf(a),ol=$("log"),run=0,rows=[],i;
+    ol.innerHTML="";
+    if(!a.length){var e=document.createElement("li");e.textContent="还没有记录";ol.appendChild(e);return}
+    for(i=0;i<a.length;i++){run+=a[i];rows.push({t:ts[i],c:nameOf(cs[i]),n:a[i],r:run})}
+    rows.reverse().forEach(function(x){
+      var li=document.createElement("li"),c=[["tm",hms(x.t)],["ac",x.c],["nn","+"+x.n],["rt","累计 "+x.r]];
+      c.forEach(function(y){var sp=document.createElement("span");sp.className=y[0];sp.textContent=y[1];li.appendChild(sp)});
+      ol.appendChild(li);
+    });
+  }
   function pl(){var r=data[date]||(data[date]={d:[],n:[]});return r[sess+"p"]||(r[sess+"p"]=[])}
   function openP(){var l=(data[date]&&data[date][sess+"p"])||[],x=l[l.length-1];return(x&&x.e==null)?x:null}
   function pauseOn(){if(!openP()){pl().push({s:Date.now(),e:null});save();render()}}
@@ -212,7 +324,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     (ms||[]).forEach(function(x){var n=parseNum(x);if(n>0&&n<100000){add(n);ok++}});
     if(!ok)$("heard").textContent="没听懂：“"+text+"”";
   }
-  function undo(){var a=arr(),t=tsa();a.pop();t.pop();cleanup();save();render()}
+  function undo(){var a=arr(),t=tsa(),c=csa();a.pop();t.pop();c.pop();cleanup();save();render()}
 
   // ---- 语音 ----
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,want=false,lock=null;
@@ -251,7 +363,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
   $("inp").onkeydown=function(e){if(e.key==="Enter")manual()};
   document.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){add(parseInt(b.getAttribute("data-add"),10))}});
   $("undo").onclick=undo;
-  $("reset").onclick=function(){var a=arr();if(a.length&&confirm("确定清零"+date+(sess==="d"?"白天场":"晚上场")+"吗？")){a.length=0;data[date][sess+"t"]=[];data[date][sess+"p"]=[];cleanup();save();render()}};
+  $("reset").onclick=function(){var a=arr();if(a.length&&confirm("确定清零"+date+(sess==="d"?"白天场":"晚上场")+"吗？")){a.length=0;data[date][sess+"t"]=[];data[date][sess+"p"]=[];data[date][sess+"c"]=[];cleanup();save();render()}};
   $("sD").onclick=function(){sess="d";render()};$("sN").onclick=function(){sess="n";render()};
   $("date").onchange=function(){if(this.value){date=this.value;render()}};
 
@@ -264,7 +376,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
   }
   function card(k,v,s){return'<div class="card"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
   function renderStats(){
-    cleanup();var rs=rows(),st=stat(rs),mx=0,rd=aggRate("d"),rn=aggRate("n");
+    cleanup();var rs=rows(),st=stat(rs),mx=0,rd=aggRate("d"),rn=aggRate("n");renderAcw();renderAcw2();
     rs.forEach(function(r){mx=Math.max(mx,r.d,r.n)});
     $("cards").innerHTML=card("全部合计",st.D+st.N,"共 "+rs.length+" 天")+card("单场最高",mx,"白天或晚上")+
       card("白天场",st.D,st.nd+" 场 · 场均 "+st.ad)+card("晚上场",st.N,st.nn+" 场 · 场均 "+st.an)+
@@ -287,7 +399,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px;background:transparent;c
     var t="日期\t白天场\t晚上场\t合计\n"+rs.map(function(r){return r.k+"\t"+(r.hd?r.d:"-")+"\t"+(r.hn?r.n:"-")+"\t"+(r.d+r.n)}).join("\n")+
       "\n白天场合计 "+st.D+"（"+st.nd+"场，场均"+st.ad+"）；晚上场合计 "+st.N+"（"+st.nn+"场，场均"+st.an+"）";
     function ok(){$("toast").textContent="已复制"}function fail(){$("toast").textContent="复制失败，请手动复制"}
-    try{navigator.clipboard.writeText(t).then(ok,fail)}catch(e){fail()}
+    try{navigator.clipboard.writeText(t+acctText()).then(ok,fail)}catch(e){fail()}
   };
   render();
 })();
