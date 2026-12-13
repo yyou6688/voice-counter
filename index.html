@@ -3,122 +3,286 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>迪迪多账号遥控器 v2.0（防403缓存版）</title>
+  <title>迪迪0011 多账号云端遥控器 v2.2（完整融合版）</title>
   <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #141923;
+      --card-sub: #1a2130;
+      --border: #283246;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --primary: #16a34a;
+      --danger: #e11d48;
+      --blue: #2563eb;
+      --amber: #d97706;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 16px;
-      background: #0d1017;
-      color: #eef2f7;
+      background: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      font-size: 13px;
     }
-    .wrap { max-width: 780px; margin: 0 auto; }
+    .wrap { max-width: 960px; margin: 0 auto; }
     .card {
-      background: #151923;
-      border: 1px solid #262e40;
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 14px;
     }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    h1 { font-size: 18px; margin: 0; }
-    h2 { font-size: 14px; margin: 0 0 10px; color: #cbd5e1; }
-    select, input[type="text"], input[type="password"], textarea {
+    h1 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px; }
+    h2 { font-size: 14px; margin: 0 0 10px; color: #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #93c5fd;
+      border: 1px solid #334155;
+    }
+    select, input[type="text"], input[type="number"], input[type="password"], textarea {
       width: 100%;
-      background: #0c0f15;
+      background: #0c1017;
       color: #f8fafc;
-      border: 1px solid #2d374d;
+      border: 1px solid #2e3950;
       border-radius: 8px;
-      padding: 9px 11px;
+      padding: 8px 10px;
       font-size: 13px;
     }
-    textarea { min-height: 130px; line-height: 1.5; resize: vertical; }
+    textarea { min-height: 110px; line-height: 1.5; resize: vertical; }
     button {
       border: none;
       border-radius: 8px;
-      padding: 9px 14px;
+      padding: 8px 13px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .btn-primary { background: #16a34a; color: #fff; }
-    .btn-blue { background: #2563eb; color: #fff; }
-    .btn-ghost { background: #222938; color: #cbd5e1; border: 1px solid #343f57; }
-    .check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
-    .check-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #1b2130;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid #2a3348;
-      cursor: pointer;
-      font-size: 13px;
-    }
+    .btn-save { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-ghost { background: #212938; color: #cbd5e1; border: 1px solid #354159; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
     .status-bar {
       font-size: 12px;
       color: #93c5fd;
-      background: #0c1220;
+      background: #0c1322;
       border: 1px solid #1e3a5f;
       padding: 8px 12px;
       border-radius: 8px;
+      margin-top: 10px;
     }
-    .hint { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .check-list { display: flex; flex-direction: column; gap: 8px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--card-sub);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #2a3449;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .check-item input { margin-top: 2px; }
+    .num-group { display: flex; align-items: center; gap: 6px; }
+    .num-group input { width: 74px; text-align: center; }
+
+    /* 分栏目可视化卡片 */
+    .col-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .col-tag {
+      background: #1e2638;
+      border: 1px solid #33415c;
+      color: #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .col-tag.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .phrase-list { display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto; margin-top: 8px; }
+    .phrase-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-sub);
+      border: 1px solid #2a3449;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .phrase-col-pill {
+      font-size: 11px;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #1e3a5f;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .phrase-text-input {
+      flex: 1;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      padding: 4px 6px !important;
+    }
+    .phrase-text-input:focus {
+      background: #0c1017 !important;
+      border-color: #3b82f6 !important;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- 顶部总控栏 -->
     <div class="card">
-      <div class="between" style="margin-bottom:10px;">
-        <h1>迪迪多账号遥控器 v2.0</h1>
+      <div class="between">
+        <h1>
+          迪迪0011 多账号云端遥控器
+          <span class="badge">v2.2 完整融合版</span>
+        </h1>
         <div class="row">
           <button id="btn-pull" class="btn-ghost">拉取云端</button>
-          <button id="btn-save" class="btn-primary">保存当前账号</button>
+          <button id="btn-save" class="btn-save">保存并同步当前账号</button>
         </div>
       </div>
-      <div id="status-bar" class="status-bar">本地缓存已就绪（防403保护已开启）</div>
+      <div id="status-bar" class="status-bar">本地缓存已就绪（防403冷却保护已开启）</div>
     </div>
 
+    <!-- 1. 多账号选择与远程启停总控 -->
     <div class="card">
-      <h2>1. 选择要修改的账号（各账号短语库与勾选方案完全独立）</h2>
+      <h2>
+        <span>1. 账号切换与远程运行控制（各账号配置完全独立）</span>
+        <button id="btn-remote-run" class="btn-danger btn-sm">远程状态：已停止（点此启动）</button>
+      </h2>
       <div class="row">
-        <select id="acc-select" style="flex:1; min-width:200px;"></select>
-        <input id="acc-name-input" type="text" placeholder="账号备注名，如：账号1 (主号)" style="flex:1; min-width:200px;" />
+        <select id="acc-select" style="flex: 1.2; min-width: 200px;"></select>
+        <input id="acc-name-input" type="text" placeholder="账号备注名（如：账号1·主号）" style="flex: 1; min-width: 180px;" />
         <button id="btn-add-acc" class="btn-blue">+ 新增账号</button>
+        <button id="btn-copy-acc" class="btn-ghost" title="把当前账号的短语和设置复制给另一个账号">复制配置到其他号</button>
       </div>
     </div>
 
-    <div class="card">
-      <h2>2. 该账号的勾选方案与执行开关</h2>
-      <div class="check-grid" style="margin-bottom:10px;">
-        <label class="check-item"><input type="checkbox" id="chk-real-send" /> 真实发送开关</label>
-        <label class="check-item"><input type="checkbox" id="chk-auto-resume" /> 自动继续播放</label>
-        <label class="check-item"><input type="checkbox" id="chk-s1" /> 方案1：小栏目/关键词优先</label>
-        <label class="check-item"><input type="checkbox" id="chk-s2" /> 方案2：自动识别辅助</label>
-        <label class="check-item"><input type="checkbox" id="chk-s3" /> 方案3：其余方案</label>
+    <!-- 2. 原版控场方案 + 节奏参数 -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>2. 勾选方案与执行开关（还原旧版 + 新增防漏）</h2>
+        <div class="check-list">
+          <label class="check-item">
+            <input type="checkbox" id="chk-s1" />
+            <span><strong>方案1（手动控场/小栏目优先）：</strong>按下方栏目/关键词表达式走，对应栏目无短语则自动跳过</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-s2" />
+            <span><strong>方案2（自动识别辅助）：</strong>根据直播间实时弹幕/标题关键词自动匹配短语</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-s3" />
+            <span><strong>方案3（忙时/兜底其余方案）：</strong>未命中前两项时从通用短语库抽取</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-voice" />
+            <span><strong>试验性语音识别辅助：</strong>浏览器支持时结合主播语音关键词触发</span>
+          </label>
+          <div class="row" style="margin-top: 4px;">
+            <label class="check-item" style="flex: 1;">
+              <input type="checkbox" id="chk-real-send" />
+              <span>真实发送（取消则仅填入）</span>
+            </label>
+            <label class="check-item" style="flex: 1;">
+              <input type="checkbox" id="chk-auto-resume" />
+              <span>防暂停自动点“继续播放”</span>
+            </label>
+          </div>
+        </div>
       </div>
-      <div style="margin-bottom:6px; font-size:12px; color:#cbd5e1;">栏目/关键词映射表达式</div>
-      <input id="col-expr-input" type="text" placeholder="例：@氛围1#夸主播/@关注#关注迪" />
+
+      <div class="card">
+        <h2>3. 控场节奏与栏目表达式</h2>
+        <div style="margin-bottom: 12px;">
+          <div style="color:#cbd5e1; margin-bottom:6px;">发评论速率（默认 11~14 条/分）：</div>
+          <div class="num-group">
+            <input type="number" id="rate-min" min="1" max="60" />
+            <span>~</span>
+            <input type="number" id="rate-max" min="1" max="60" />
+            <span style="color:var(--muted);">条 / 分钟</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <div style="color:#cbd5e1; margin-bottom:6px;">换目标/切栏目节奏（默认 5~10 分钟）：</div>
+          <div class="num-group">
+            <input type="number" id="switch-min" min="1" max="120" />
+            <span>~</span>
+            <input type="number" id="switch-max" min="1" max="120" />
+            <span style="color:var(--muted);">分钟</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="between" style="margin-bottom:6px;">
+            <span style="color:#cbd5e1;">手动方案 / 栏目表达式（支持 + 拼接 / 分隔）：</span>
+          </div>
+          <input type="text" id="col-expr-input" placeholder="例：@氛围1#夸主播/@关注#关注迪/@PK#冲刺" />
+          <div id="quick-expr-bar" class="row" style="margin-top: 8px; gap: 6px;"></div>
+        </div>
+      </div>
     </div>
 
+    <!-- 4. 分栏目短语库（支持可视化逐条编辑 + 批量粘贴导入） -->
     <div class="card">
-      <h2>3. 该账号的独立短语库</h2>
-      <textarea id="phrases-textarea" placeholder="每行一条短语，支持“栏目|短语”格式，例如：&#10;氛围1|冲冲冲！迪家军最棒！&#10;关注|感谢关注，点点小红心~"></textarea>
-      <div class="hint">提示：切换上方账号时，会自动先暂存当前编辑内容，再加载目标账号的专属短语库。</div>
+      <h2>
+        <span>4. 当前账号独立短语库（分栏目管理）</span>
+        <div class="row">
+          <button id="btn-toggle-mode" class="btn-ghost btn-sm">切换：批量文本编辑</button>
+          <button id="btn-batch-import" class="btn-amber btn-sm">粘贴导入短语库</button>
+        </div>
+      </h2>
+
+      <!-- 栏目筛选标签 -->
+      <div id="col-tags-bar" class="col-tags"></div>
+
+      <!-- 单条添加栏 -->
+      <div class="row" style="margin-bottom: 8px;">
+        <input type="text" id="new-phrase-col" placeholder="栏目名（如：氛围1 / 关注 / PK）" style="width: 170px;" />
+        <input type="text" id="new-phrase-text" placeholder="输入新短语内容，回车或点右侧添加..." style="flex: 1; min-width: 200px;" />
+        <button id="btn-add-phrase" class="btn-blue">+ 添加短语</button>
+      </div>
+
+      <!-- 模式A：可视化列表（可单条修改、复制、删除） -->
+      <div id="visual-phrase-box">
+        <div id="phrase-list" class="phrase-list"></div>
+      </div>
+
+      <!-- 模式B：批量文本模式（兼容每行“栏目|短语”） -->
+      <div id="raw-phrase-box" style="display: none;">
+        <textarea id="phrases-textarea" placeholder="每行一条，格式：栏目|短语内容&#10;例如：&#10;氛围1|冲冲冲！迪家军最棒！&#10;关注|新来的家人们点点关注灯牌~"></textarea>
+      </div>
+
+      <div class="hint">格式说明：每条短语归属于一个“小栏目”，上方表达式填写 <code>@栏目名#触发词</code> 即可按栏目精准调度。</div>
     </div>
 
+    <!-- 5. 远程同步设置 -->
     <div class="card">
-      <h2>4. 远程同步设置（可选，遇 403 自动降级本地缓存）</h2>
-      <label class="check-item" style="margin-bottom:10px;">
-        <input type="checkbox" id="chk-remote-enable" /> 启用 GitHub Gist 同步（默认关闭，纯本地零 403）
+      <h2>5. 云端同步通道（GitHub Gist · 内置防 403 限流退避与本地兜底）</h2>
+      <label class="check-item" style="margin-bottom: 10px;">
+        <input type="checkbox" id="chk-remote-enable" />
+        <span>启用 GitHub Gist 云端同步（关闭时纯本地运行，绝不触发 403；开启后遇 403 自动退避 2 分钟并保本地）</span>
       </label>
       <div class="row">
-        <input id="gist-id-input" type="text" placeholder="Gist ID" style="flex:1; min-width:180px;" />
-        <input id="gist-file-input" type="text" placeholder="文件名，默认 dd_remote_config.json" style="flex:1; min-width:180px;" />
-        <input id="gist-token-input" type="password" placeholder="GitHub Token（需 gist 权限）" style="flex:1; min-width:200px;" />
+        <input id="gist-id-input" type="text" placeholder="Gist ID" style="flex: 1.2; min-width: 180px;" />
+        <input id="gist-file-input" type="text" placeholder="文件名（默认 dd_remote_config.json）" style="flex: 1; min-width: 180px;" />
+        <input id="gist-token-input" type="password" placeholder="GitHub Token（需勾选 gist 权限）" style="flex: 1.3; min-width: 200px;" />
       </div>
     </div>
   </div>
@@ -132,6 +296,8 @@
     let lastPullAt = 0;
     let lastPushAt = 0;
     let blockedUntil = 0;
+    let selectedColFilter = 'ALL';
+    let isRawMode = false;
 
     function makeAcc(id, name) {
       return {
@@ -140,9 +306,14 @@
         running: false,
         realSend: true,
         autoResume: true,
-        schemes: { columnPriority: true, autoRecognize: true, otherScheme: false },
+        schemes: {
+          columnPriority: true,
+          autoRecognize: true,
+          otherScheme: false,
+          voiceAssist: false
+        },
         columnExpr: '@氛围1#夸主播/@关注#关注迪',
-        phrasesRaw: '氛围1|冲冲冲！迪家军最棒！\n关注|感谢关注，点点小红心~',
+        phrasesRaw: '氛围1|冲冲冲！迪家军最棒！\n氛围1|迪迪太绝了，排面拉满！\n关注|感谢关注，点点小红心~',
         rateMin: 11,
         rateMax: 14,
         switchMin: 5,
@@ -174,11 +345,22 @@
         const raw = localStorage.getItem(STORE_KEY);
         if (!raw) return fb;
         const p = JSON.parse(raw);
+        const accounts = {};
+        const keys = new Set([...Object.keys(fb.accounts), ...Object.keys(p.accounts || {})]);
+        for (const k of keys) {
+          const base = makeAcc(k, k);
+          const saved = (p.accounts && p.accounts[k]) || {};
+          accounts[k] = {
+            ...base,
+            ...saved,
+            schemes: { ...base.schemes, ...(saved.schemes || {}) }
+          };
+        }
         return {
           ...fb,
           ...p,
           remote: { ...fb.remote, ...(p.remote || {}) },
-          accounts: { ...fb.accounts, ...(p.accounts || {}) }
+          accounts
         };
       } catch (_) {
         return fb;
@@ -187,14 +369,6 @@
 
     let store = loadStore();
 
-    function setStatus(msg) {
-      document.getElementById('status-bar').textContent = msg;
-    }
-
-    function saveLocal() {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
-    }
-
     function currentAcc() {
       if (!store.accounts[store.activeAccountId]) {
         store.accounts[store.activeAccountId] = makeAcc(store.activeAccountId, store.activeAccountId);
@@ -202,19 +376,59 @@
       return store.accounts[store.activeAccountId];
     }
 
+    function saveLocal() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-bar').textContent = msg;
+    }
+
+    // 解析 phrasesRaw 为结构化数组
+    function parseLines(raw) {
+      return String(raw || '')
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map((line, idx) => {
+          const i = line.indexOf('|');
+          if (i > -1) {
+            return { idx, col: line.slice(0, i).trim() || '未分类', text: line.slice(i + 1).trim() };
+          }
+          return { idx, col: '通用', text: line };
+        });
+    }
+
+    function serializeLines(items) {
+      return items
+        .filter(it => it.text && it.text.trim())
+        .map(it => `${(it.col || '通用').trim()}|${it.text.trim()}`)
+        .join('\n');
+    }
+
     function collectForm() {
       const acc = currentAcc();
       const newName = document.getElementById('acc-name-input').value.trim();
       if (newName) acc.name = newName;
-      acc.realSend = document.getElementById('chk-real-send').checked;
-      acc.autoResume = document.getElementById('chk-auto-resume').checked;
+
       acc.schemes = {
         columnPriority: document.getElementById('chk-s1').checked,
         autoRecognize: document.getElementById('chk-s2').checked,
-        otherScheme: document.getElementById('chk-s3').checked
+        otherScheme: document.getElementById('chk-s3').checked,
+        voiceAssist: document.getElementById('chk-voice').checked
       };
+      acc.realSend = document.getElementById('chk-real-send').checked;
+      acc.autoResume = document.getElementById('chk-auto-resume').checked;
+
+      acc.rateMin = Math.max(1, Number(document.getElementById('rate-min').value) || 11);
+      acc.rateMax = Math.max(acc.rateMin, Number(document.getElementById('rate-max').value) || 14);
+      acc.switchMin = Math.max(1, Number(document.getElementById('switch-min').value) || 5);
+      acc.switchMax = Math.max(acc.switchMin, Number(document.getElementById('switch-max').value) || 10);
       acc.columnExpr = document.getElementById('col-expr-input').value.trim();
-      acc.phrasesRaw = document.getElementById('phrases-textarea').value;
+
+      if (isRawMode) {
+        acc.phrasesRaw = document.getElementById('phrases-textarea').value;
+      }
 
       store.remote = {
         ...store.remote,
@@ -225,6 +439,93 @@
       };
     }
 
+    function renderPhraseManager() {
+      const acc = currentAcc();
+      document.getElementById('phrases-textarea').value = acc.phrasesRaw || '';
+
+      const items = parseLines(acc.phrasesRaw);
+      const cols = Array.from(new Set(items.map(i => i.col)));
+
+      // 渲染栏目筛选标签
+      const tagsBar = document.getElementById('col-tags-bar');
+      const allTags = ['ALL', ...cols];
+      if (!allTags.includes(selectedColFilter)) selectedColFilter = 'ALL';
+
+      tagsBar.innerHTML = allTags.map(c => {
+        const label = c === 'ALL' ? `全部栏目 (${items.length})` : `${c} (${items.filter(x => x.col === c).length})`;
+        return `<span class="col-tag ${selectedColFilter === c ? 'active' : ''}" data-col="${c}">${label}</span>`;
+      }).join('');
+
+      tagsBar.querySelectorAll('.col-tag').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedColFilter = el.getAttribute('data-col');
+          if (selectedColFilter !== 'ALL') {
+            document.getElementById('new-phrase-col').value = selectedColFilter;
+          }
+          renderPhraseManager();
+        });
+      });
+
+      // 渲染表达式快捷插入按钮
+      const quickBar = document.getElementById('quick-expr-bar');
+      quickBar.innerHTML = cols.map(c =>
+        `<button type="button" class="btn-ghost btn-sm" data-insert-col="${c}">+ @${c}</button>`
+      ).join('');
+      quickBar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = btn.getAttribute('data-insert-col');
+          const inp = document.getElementById('col-expr-input');
+          const token = `@${c}#${c}`;
+          inp.value = inp.value ? `${inp.value}/${token}` : token;
+          collectForm();
+          saveLocal();
+        });
+      });
+
+      // 渲染可视化短语列表
+      const listEl = document.getElementById('phrase-list');
+      const filtered = selectedColFilter === 'ALL' ? items : items.filter(i => i.col === selectedColFilter);
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);padding:12px;text-align:center;">当前栏目暂无短语，请在上方添加或批量粘贴导入</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(it => `
+        <div class="phrase-row" data-idx="${it.idx}">
+          <span class="phrase-col-pill">${it.col}</span>
+          <input type="text" class="phrase-text-input" value="${it.text.replace(/"/g, '&quot;')}" />
+          <button type="button" class="btn-ghost btn-sm btn-copy-one">复制</button>
+          <button type="button" class="btn-danger btn-sm btn-del-one">删</button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.phrase-row').forEach(row => {
+        const idx = Number(row.getAttribute('data-idx'));
+        const inp = row.querySelector('.phrase-text-input');
+        inp.addEventListener('change', () => {
+          const all = parseLines(currentAcc().phrasesRaw);
+          if (all[idx]) {
+            all[idx].text = inp.value.trim();
+            currentAcc().phrasesRaw = serializeLines(all);
+            saveLocal();
+            renderPhraseManager();
+          }
+        });
+        row.querySelector('.btn-copy-one').addEventListener('click', () => {
+          navigator.clipboard?.writeText(inp.value);
+          setStatus(`已复制短语：${inp.value}`);
+        });
+        row.querySelector('.btn-del-one').addEventListener('click', () => {
+          const all = parseLines(currentAcc().phrasesRaw);
+          all.splice(idx, 1);
+          currentAcc().phrasesRaw = serializeLines(all);
+          saveLocal();
+          renderPhraseManager();
+        });
+      });
+    }
+
     function renderForm() {
       const sel = document.getElementById('acc-select');
       sel.innerHTML = Object.values(store.accounts)
@@ -233,32 +534,49 @@
 
       const acc = currentAcc();
       document.getElementById('acc-name-input').value = acc.name || '';
-      document.getElementById('chk-real-send').checked = acc.realSend !== false;
-      document.getElementById('chk-auto-resume').checked = acc.autoResume !== false;
+
+      const runBtn = document.getElementById('btn-remote-run');
+      if (acc.running) {
+        runBtn.textContent = '远程状态：运行中（点此停止）';
+        runBtn.className = 'btn-save btn-sm';
+      } else {
+        runBtn.textContent = '远程状态：已停止（点此启动）';
+        runBtn.className = 'btn-danger btn-sm';
+      }
+
       document.getElementById('chk-s1').checked = !!acc.schemes?.columnPriority;
       document.getElementById('chk-s2').checked = !!acc.schemes?.autoRecognize;
       document.getElementById('chk-s3').checked = !!acc.schemes?.otherScheme;
+      document.getElementById('chk-voice').checked = !!acc.schemes?.voiceAssist;
+      document.getElementById('chk-real-send').checked = acc.realSend !== false;
+      document.getElementById('chk-auto-resume').checked = acc.autoResume !== false;
+
+      document.getElementById('rate-min').value = acc.rateMin ?? 11;
+      document.getElementById('rate-max').value = acc.rateMax ?? 14;
+      document.getElementById('switch-min').value = acc.switchMin ?? 5;
+      document.getElementById('switch-max').value = acc.switchMax ?? 10;
       document.getElementById('col-expr-input').value = acc.columnExpr || '';
-      document.getElementById('phrases-textarea').value = acc.phrasesRaw || '';
 
       document.getElementById('chk-remote-enable').checked = !!store.remote?.enabled;
       document.getElementById('gist-id-input').value = store.remote?.gistId || '';
       document.getElementById('gist-file-input').value = store.remote?.gistFilename || 'dd_remote_config.json';
       document.getElementById('gist-token-input').value = store.remote?.gistToken || '';
+
+      renderPhraseManager();
     }
 
     async function pullCloud(force = false) {
       const now = Date.now();
       if (!store.remote?.enabled) {
-        setStatus('纯本地模式（防403已开启），当前读取本地缓存');
+        setStatus('纯本地模式（防403已开启），读取本地缓存');
         return;
       }
       if (!force && now < blockedUntil) {
-        setStatus(`403冷却退避中（剩 ${Math.ceil((blockedUntil - now) / 1000)} 秒），已使用本地缓存`);
+        setStatus(`403退避冷却中（剩 ${Math.ceil((blockedUntil - now) / 1000)} 秒），已使用本地缓存`);
         return;
       }
       if (!force && now - lastPullAt < MIN_PULL_MS) {
-        setStatus('拉取冷却中，已读取本地缓存');
+        setStatus('拉取冷却保护中，已使用本地缓存');
         return;
       }
       if (!store.remote.gistId) {
@@ -281,7 +599,10 @@
         if (fileObj?.content) {
           const remoteData = JSON.parse(fileObj.content);
           if (remoteData.accounts) {
-            store.accounts = { ...store.accounts, ...remoteData.accounts };
+            for (const [k, v] of Object.entries(remoteData.accounts)) {
+              const base = makeAcc(k, k);
+              store.accounts[k] = { ...base, ...v, schemes: { ...base.schemes, ...(v.schemes || {}) } };
+            }
             saveLocal();
             renderForm();
           }
@@ -302,7 +623,7 @@
       }
       const now = Date.now();
       if (!force && now < blockedUntil) {
-        setStatus(`已存本地；403退避中暂不推送云端`);
+        setStatus(`已存本地；403退避冷却中暂不推送云端`);
         return;
       }
       if (!force && now - lastPushAt < MIN_PUSH_MS) {
@@ -341,12 +662,13 @@
           return;
         }
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        setStatus(`已保存并同步至 Gist (${new Date().toLocaleTimeString()})`);
+        setStatus(`已保存并同步「${currentAcc().name}」至 Gist (${new Date().toLocaleTimeString()})`);
       } catch (e) {
         setStatus(`已存本地；云端同步失败（${e.message}）`);
       }
     }
 
+    // 事件绑定
     document.getElementById('acc-select').addEventListener('change', (e) => {
       collectForm();
       saveLocal();
@@ -367,11 +689,79 @@
       setStatus(`已新增并切换到「${currentAcc().name}」`);
     });
 
+    document.getElementById('btn-copy-acc').addEventListener('click', () => {
+      collectForm();
+      const others = Object.values(store.accounts).filter(a => a.id !== store.activeAccountId);
+      if (!others.length) return alert('当前没有其他账号可复制');
+      const targetName = prompt(`输入要覆盖的目标账号ID（可选：${others.map(o => `${o.id}=${o.name}`).join('，')}）：`, others[0].id);
+      if (!targetName || !store.accounts[targetName.trim()]) return;
+      const tid = targetName.trim();
+      const src = currentAcc();
+      store.accounts[tid] = {
+        ...JSON.parse(JSON.stringify(src)),
+        id: tid,
+        name: store.accounts[tid].name
+      };
+      saveLocal();
+      setStatus(`已将「${src.name}」的短语库和方案复制给「${store.accounts[tid].name}」`);
+    });
+
+    document.getElementById('btn-remote-run').addEventListener('click', () => {
+      collectForm();
+      const acc = currentAcc();
+      acc.running = !acc.running;
+      saveAndPush(false);
+    });
+
+    document.getElementById('btn-add-phrase').addEventListener('click', () => {
+      const col = document.getElementById('new-phrase-col').value.trim() || (selectedColFilter !== 'ALL' ? selectedColFilter : '通用');
+      const txt = document.getElementById('new-phrase-text').value.trim();
+      if (!txt) return;
+      const all = parseLines(currentAcc().phrasesRaw);
+      all.push({ idx: all.length, col, text: txt });
+      currentAcc().phrasesRaw = serializeLines(all);
+      document.getElementById('new-phrase-text').value = '';
+      saveLocal();
+      renderPhraseManager();
+    });
+
+    document.getElementById('new-phrase-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-add-phrase').click();
+      }
+    });
+
+    document.getElementById('btn-toggle-mode').addEventListener('click', (e) => {
+      if (isRawMode) {
+        currentAcc().phrasesRaw = document.getElementById('phrases-textarea').value;
+        saveLocal();
+      }
+      isRawMode = !isRawMode;
+      document.getElementById('visual-phrase-box').style.display = isRawMode ? 'none' : 'block';
+      document.getElementById('raw-phrase-box').style.display = isRawMode ? 'block' : 'none';
+      e.target.textContent = isRawMode ? '切换：可视化分栏目' : '切换：批量文本编辑';
+      renderPhraseManager();
+    });
+
+    document.getElementById('btn-batch-import').addEventListener('click', () => {
+      const input = prompt('粘贴短语库（每行一条，支持“栏目|短语”，将追加到当前账号）：');
+      if (!input) return;
+      const existing = parseLines(currentAcc().phrasesRaw);
+      const incoming = parseLines(input);
+      currentAcc().phrasesRaw = serializeLines([...existing, ...incoming]);
+      saveLocal();
+      renderPhraseManager();
+      setStatus(`已批量导入 ${incoming.length} 条短语到「${currentAcc().name}」`);
+    });
+
     document.getElementById('btn-save').addEventListener('click', () => saveAndPush(false));
     document.getElementById('btn-pull').addEventListener('click', () => pullCloud(true));
 
     renderForm();
-    setStatus(`当前编辑：${currentAcc().name} | 防403本地缓存已就绪`);
+    if (store.remote?.enabled && store.remote?.gistId) {
+      pullCloud(false);
+    }
   </script>
 </body>
 </html>
