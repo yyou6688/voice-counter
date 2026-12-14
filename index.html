@@ -26,7 +26,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
       font-size: 13px;
     }
-    .wrap { max-width: 980px; margin: 0 auto; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -55,6 +55,7 @@
       padding: 8px 10px;
       font-size: 13px;
     }
+    input[type="number"].num-sm { width: 82px; text-align: center; }
     textarea { min-height: 110px; line-height: 1.5; resize: vertical; }
     button {
       border: none;
@@ -81,7 +82,7 @@
       border-radius: 8px;
       margin-top: 10px;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
     .check-list { display: flex; flex-direction: column; gap: 8px; }
     .check-item {
       display: flex;
@@ -95,8 +96,6 @@
       line-height: 1.4;
     }
     .check-item input { margin-top: 2px; }
-    .num-group { display: flex; align-items: center; gap: 6px; }
-    .num-group input { width: 74px; text-align: center; }
 
     .expr-box-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
     .expr-card-row {
@@ -107,6 +106,45 @@
       border: 1px solid #2a3449;
       border-radius: 8px;
       padding: 6px 10px;
+    }
+
+    .col-matrix-box {
+      max-height: 180px;
+      overflow-y: auto;
+      background: #0c1017;
+      border: 1px solid #2a3449;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .col-grp-label { font-size: 12px; color: #94a3b8; font-weight: 700; margin: 6px 0 4px; }
+    .col-grp-label:first-child { margin-top: 0; }
+    .col-chk-wrap { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .col-chk-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
+
+    .ext-log-box { display: flex; flex-direction: column; gap: 6px; max-height: 110px; overflow-y: auto; margin-top: 8px; }
+    .ext-log-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-sub);
+      border: 1px solid #2a3449;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .goal-summary-card {
+      background: #0d1320;
+      border: 1px solid #26344d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.65;
+      white-space: pre-line;
+      margin-top: 8px;
     }
 
     .col-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -149,7 +187,7 @@
       background: #0c1017 !important;
       border-color: #3b82f6 !important;
     }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
   </style>
 </head>
 <body>
@@ -189,11 +227,115 @@
       </div>
     </div>
 
-    <!-- 2. 原版控场方案 + 节奏参数 -->
+    <!-- 2. 目标与速度 + 勾选方案 -->
     <div class="grid-2">
       <div class="card">
-        <h2>2. 勾选方案与执行开关</h2>
-        <div class="check-list">
+        <h2>2. 目标与速度（月目标 / 日目标换算 / 脚本外补录 / 全小栏目勾选）</h2>
+        <div class="row" style="margin-bottom: 8px;">
+          <span>月目标</span>
+          <input type="number" id="month-target" class="num-sm" min="0" step="1000" />
+          <span>条</span>
+          <span>每分钟上限</span>
+          <input type="number" id="per-min-cap" class="num-sm" min="1" max="120" />
+          <span>条</span>
+        </div>
+
+        <div id="ext-header" style="font-weight: 700; color: #f8fafc; margin-bottom: 6px;"></div>
+        <div class="row">
+          <span>本次增加</span>
+          <input type="number" id="ext-delta" class="num-sm" placeholder="条数" />
+          <span>条 备注</span>
+          <input type="text" id="ext-remark" placeholder="备注（如：手动补打）" style="flex: 1; min-width: 130px;" />
+          <button type="button" id="btn-ext-add" class="btn-save btn-sm">加入</button>
+        </div>
+        <div id="ext-log-list" class="ext-log-box"></div>
+        <div class="hint">每台设备各自记账，不会被配置包或遥控覆盖；每月 1 号自动清零，上月记录保留可查。</div>
+
+        <div class="check-list" style="margin-top: 10px;">
+          <label class="check-item">
+            <input type="checkbox" id="chk-auto-by-goal" />
+            <span><strong>按目标自动控速</strong>（只在直播时段发送）</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-manual-speed-en" />
+            <span>
+              <strong>手动指定速度</strong> 每分钟
+              <input type="number" id="rate-min" class="num-sm" step="0.5" min="0.5" max="120" style="width:68px;display:inline-block;" />
+              ~
+              <input type="number" id="rate-max" class="num-sm" step="0.5" min="0.5" max="120" style="width:68px;display:inline-block;" />
+              条
+            </span>
+          </label>
+          <div class="row">
+            <span>每</span>
+            <input type="number" id="switch-min" class="num-sm" min="1" max="240" style="width:64px;" />
+            <span>~</span>
+            <input type="number" id="switch-max" class="num-sm" min="1" max="240" style="width:64px;" />
+            <span>分钟内随机换一次目标</span>
+          </div>
+          <label class="check-item">
+            <input type="checkbox" id="chk-continue-after-live" />
+            <span>超过直播时间继续运行（直到直播间关闭）</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-manual-only-live" />
+            <span>手动速度只在直播时段发送</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-random-rotate" />
+            <span>随机轮换间隔（每5~10分钟，全部栏目，3~7秒）</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-accept-incomplete" />
+            <span><strong>接受不完成目标</strong>（严格受每分钟上限与安全节奏约束，不硬扛超速）</span>
+          </label>
+        </div>
+
+        <div class="hint">
+          手动速度需同时勾选下面的"按目标自动控速"。生效后不受今日份额、月目标、每分钟上限限制（最快每 2 秒一条，不需要设月目标）。轮换间隔：目标要在每分钟 8.6~20 条之间（对应 3~7 秒）；每 5~10 分钟把全部栏目的间隔改成 3~7 秒内的随机范围，并自动校正节奏，使任意 10 分钟内数量不低于目标的 95%（发送失败多的时候无法保证）。会改写全部栏目的间隔设置。
+        </div>
+
+        <div class="row" style="margin-top: 10px;">
+          <span>控速范围</span>
+          <select id="scope-mode" style="width: auto; min-width: 150px;">
+            <option value="selected_cols">自选小栏目</option>
+            <option value="current_col">当前栏目</option>
+            <option value="all_cols">全部小栏目</option>
+          </select>
+        </div>
+
+        <div id="col-matrix" class="col-matrix-box" style="margin-top: 8px;"></div>
+        <div class="row">
+          <button type="button" id="btn-matrix-all" class="btn-ghost btn-sm">全选</button>
+          <button type="button" id="btn-matrix-clear" class="btn-ghost btn-sm">清空</button>
+        </div>
+        <div class="hint">控速范围只在"按目标自动控速"开启时生效：范围内的栏目轮流发送（空栏目会跳过）；选"当前栏目"和以前一样。</div>
+
+        <div class="row" style="margin-top: 10px;">
+          <span>时间按</span>
+          <select id="tz-select" style="width: auto; min-width: 120px;">
+            <option value="北京时间">北京时间</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <span>午场</span>
+          <input type="text" id="day-start" style="width: 82px;" />
+          <span>~</span>
+          <input type="text" id="day-end" style="width: 82px;" />
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <span>晚场</span>
+          <input type="text" id="night-start" style="width: 82px;" />
+          <span>~</span>
+          <input type="text" id="night-end" style="width: 82px;" />
+        </div>
+
+        <div id="goal-summary-box" class="goal-summary-card"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. 勾选方案、执行开关与栏目表达式</h2>
+        <div class="check-list" style="margin-bottom: 12px;">
           <label class="check-item">
             <input type="checkbox" id="chk-s1" />
             <span><strong>方案1（手动控场/小栏目优先）：</strong>按下方栏目/关键词表达式走，对应栏目无短语则自动跳过</span>
@@ -210,7 +352,7 @@
             <input type="checkbox" id="chk-gift" />
             <span><strong>感谢礼物（与方案3同级兜底）：</strong>有待感谢礼物优先感谢，无礼物走方案3</span>
           </label>
-          <div class="row" style="margin-top: 4px;">
+          <div class="row">
             <label class="check-item" style="flex: 1;">
               <input type="checkbox" id="chk-real-send" />
               <span>真实发送（取消则仅填入）</span>
@@ -219,29 +361,6 @@
               <input type="checkbox" id="chk-auto-resume" />
               <span>防暂停自动点“继续播放”</span>
             </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>3. 控场节奏与栏目表达式（多选 + 上下移动）</h2>
-        <div style="margin-bottom: 12px;">
-          <div style="color:#cbd5e1; margin-bottom:6px;">发评论速率（默认 11~14 条/分）：</div>
-          <div class="num-group">
-            <input type="number" id="rate-min" min="1" max="60" />
-            <span>~</span>
-            <input type="number" id="rate-max" min="1" max="60" />
-            <span style="color:var(--muted);">条 / 分钟</span>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 12px;">
-          <div style="color:#cbd5e1; margin-bottom:6px;">换目标/切栏目节奏（默认 5~10 分钟）：</div>
-          <div class="num-group">
-            <input type="number" id="switch-min" min="1" max="120" />
-            <span>~</span>
-            <input type="number" id="switch-max" min="1" max="120" />
-            <span style="color:var(--muted);">分钟</span>
           </div>
         </div>
 
@@ -310,6 +429,199 @@
     let selectedColFilter = 'ALL';
     let isRawMode = false;
 
+    const DAY_MS = 86400000;
+    const MIN_MS = 60000;
+
+    function currentMonthKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function currentDayKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatMmDdHhMm(ts) {
+      const dt = new Date(ts || Date.now());
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      return `${m}/${d} ${hh}:${mm}`;
+    }
+
+    function parseHhMmToMinutes(str, fallbackMin) {
+      const m = /^(\d{1,2}):(\d{1,2})$/.exec(String(str || '').trim());
+      if (!m) return fallbackMin;
+      const hh = Math.min(23, Math.max(0, Number(m[1])));
+      const mm = Math.min(59, Math.max(0, Number(m[2])));
+      return hh * 60 + mm;
+    }
+
+    function isInWindow(nowMin, startMin, endMin) {
+      if (startMin === endMin) return true;
+      if (startMin < endMin) {
+        return nowMin >= startMin && nowMin <= endMin;
+      }
+      return nowMin >= startMin || nowMin <= endMin;
+    }
+
+    function calcRemainingLiveMinutesToday(acc, nowDate = new Date()) {
+      const slots = acc.schedule || {};
+      const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+      const windows = [
+        [parseHhMmToMinutes(slots.dayStart, 11 * 60 + 50), parseHhMmToMinutes(slots.dayEnd, 15 * 60)],
+        [parseHhMmToMinutes(slots.nightStart, 18 * 60 + 50), parseHhMmToMinutes(slots.nightEnd, 30)]
+      ];
+      let rem = 0;
+      for (const [s, e] of windows) {
+        if (s < e) {
+          if (nowMin < s) rem += (e - s);
+          else if (nowMin < e) rem += (e - nowMin);
+        } else {
+          if (nowMin >= s) {
+            rem += (1440 - nowMin) + e;
+          } else if (nowMin < e) {
+            rem += (e - nowMin);
+          } else {
+            rem += (1440 - s) + e;
+          }
+        }
+      }
+      return Math.max(0, Math.round(rem));
+    }
+
+    function isWithinLiveSchedule(acc, nowDate = new Date()) {
+      const slots = acc.schedule || {};
+      const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+      const dayOk = isInWindow(
+        nowMin,
+        parseHhMmToMinutes(slots.dayStart, 11 * 60 + 50),
+        parseHhMmToMinutes(slots.dayEnd, 15 * 60)
+      );
+      const nightOk = isInWindow(
+        nowMin,
+        parseHhMmToMinutes(slots.nightStart, 18 * 60 + 50),
+        parseHhMmToMinutes(slots.nightEnd, 30)
+      );
+      return dayOk || nightOk;
+    }
+
+    function normalizeGoalLedger(acc, nowDate = new Date()) {
+      const mk = currentMonthKey(nowDate);
+      const dk = currentDayKey(nowDate);
+      if (!acc.goal || typeof acc.goal !== 'object') acc.goal = {};
+      const g = acc.goal;
+
+      if (g.monthKey && g.monthKey !== mk) {
+        g.archives = g.archives || {};
+        g.archives[g.monthKey] = {
+          monthTarget: g.monthTarget ?? 150000,
+          scriptSent: g.scriptSent ?? 0,
+          externalLogs: g.externalLogs || [],
+          archivedAt: new Date().toISOString()
+        };
+        g.scriptSent = 0;
+        g.externalLogs = [];
+      }
+      g.monthKey = mk;
+      g.monthTarget = Math.max(0, Number(g.monthTarget ?? 150000) || 0);
+      g.perMinCap = Math.max(1, Number(g.perMinCap ?? 17) || 17);
+      g.scriptSent = Math.max(0, Number(g.scriptSent ?? 0) || 0);
+      g.externalLogs = Array.isArray(g.externalLogs) ? g.externalLogs : [];
+      g.autoByGoal = g.autoByGoal !== false;
+      g.manualSpeedEnabled = g.manualSpeedEnabled !== false;
+      g.continueAfterLive = g.continueAfterLive !== false;
+      g.manualSpeedOnlyInLive = g.manualSpeedOnlyInLive !== false;
+      g.randomRotateInterval = !!g.randomRotateInterval;
+      g.acceptIncompleteGoal = g.acceptIncompleteGoal !== false;
+      g.scopeMode = g.scopeMode || 'selected_cols';
+      g.selectedCols = Array.isArray(g.selectedCols) ? g.selectedCols : [];
+
+      const externalSum = g.externalLogs.reduce((accSum, item) => accSum + (Number(item.delta) || 0), 0);
+      const totalSentNow = g.scriptSent + externalSum;
+      const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+      const dayOfMonth = nowDate.getDate();
+      const remainingLiveDays = Math.max(1, daysInMonth - dayOfMonth + 1);
+
+      if (!g.dailySnapshot || g.dailySnapshot.dayKey !== dk || g.dailySnapshot.monthKey !== mk) {
+        const beforeTodaySent = totalSentNow;
+        const gapToMonthTarget = Math.max(0, g.monthTarget - beforeTodaySent);
+        const todayQuota = Math.ceil(gapToMonthTarget / remainingLiveDays);
+        g.dailySnapshot = {
+          dayKey: dk,
+          monthKey: mk,
+          beforeTodaySent,
+          todayQuota,
+          remainingLiveDaysAtStart: remainingLiveDays,
+          todayScriptSent: 0,
+          todayExternalSent: 0
+        };
+      }
+
+      const todayExternalSent = g.externalLogs
+        .filter((x) => x.dayKey === dk)
+        .reduce((s, x) => s + (Number(x.delta) || 0), 0);
+      g.dailySnapshot.todayExternalSent = todayExternalSent;
+      const todaySent = (g.dailySnapshot.todayScriptSent || 0) + todayExternalSent;
+      const todayQuota = g.dailySnapshot.todayQuota || 0;
+      const todayRemaining = Math.max(0, todayQuota - todaySent);
+      const monthSent = totalSentNow;
+      const monthRemaining = Math.max(0, g.monthTarget - monthSent);
+      const remLiveMins = calcRemainingLiveMinutesToday(acc, nowDate);
+      const neededPerMin = remLiveMins > 0 ? (todayRemaining / remLiveMins) : 0;
+
+      return {
+        monthKey: mk,
+        dayKey: dk,
+        monthTarget: g.monthTarget,
+        monthSent,
+        monthRemaining,
+        externalSum,
+        todayQuota,
+        beforeTodaySent: g.dailySnapshot.beforeTodaySent,
+        remainingLiveDays,
+        todaySent,
+        todayRemaining,
+        remLiveMins,
+        neededPerMin,
+        inLiveWindow: isWithinLiveSchedule(acc, nowDate)
+      };
+    }
+
+    function parseCatalogColumns(rawText, exprStr) {
+      const colCounts = {};
+      const groupOrder = [];
+      const lines = String(rawText || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      for (const line of lines) {
+        const idx = line.indexOf('|');
+        const col = idx > -1 ? (line.slice(0, idx).trim() || '通用') : '通用';
+        colCounts[col] = (colCounts[col] || 0) + 1;
+        if (!groupOrder.includes(col)) groupOrder.push(col);
+      }
+      String(exprStr || '').split(/[\/,，;；]/).map((s) => s.trim()).filter(Boolean).forEach((tok) => {
+        const clean = tok.replace(/^\[OFF\]/, '');
+        const m = clean.match(/^@?([^#]+)/);
+        const col = m ? m[1].trim() : clean;
+        if (col) {
+          if (!colCounts[col]) colCounts[col] = 0;
+          if (!groupOrder.includes(col)) groupOrder.push(col);
+        }
+      });
+      return { colCounts, groupOrder };
+    }
+
+    function classifyColumnGroup(colName) {
+      const s = String(colName || '');
+      if (/关注|灯牌|粉丝|加团|点赞/.test(s)) return '关注';
+      if (/榜|PK|冲|偷塔|上分|嘉年华|领先|落后|缺榜/.test(s)) return '拉榜';
+      return '氛围';
+    }
+
     function parseExprItems(exprStr) {
       const tokens = String(exprStr || '')
         .split(/[\/,，;；]/)
@@ -357,10 +669,34 @@
         },
         columnExpr: '@氛围1#夸主播/@关注#关注迪',
         phrasesRaw: '氛围1|冲冲冲！迪家军最棒！\n氛围1|迪迪太绝了，排面拉满！\n关注|感谢关注，点点小红心~',
-        rateMin: 11,
-        rateMax: 14,
+        rateMin: 10.5,
+        rateMax: 14.5,
         switchMin: 5,
-        switchMax: 10
+        switchMax: 10,
+        schedule: {
+          timezone: '北京时间',
+          dayStart: '11:50',
+          dayEnd: '15:00',
+          nightStart: '18:50',
+          nightEnd: '00:30'
+        },
+        goal: {
+          monthKey: currentMonthKey(),
+          monthTarget: 150000,
+          perMinCap: 17,
+          scriptSent: 0,
+          externalLogs: [],
+          autoByGoal: true,
+          manualSpeedEnabled: true,
+          continueAfterLive: true,
+          manualSpeedOnlyInLive: true,
+          randomRotateInterval: false,
+          acceptIncompleteGoal: true,
+          scopeMode: 'selected_cols',
+          selectedCols: ['氛围1', '关注'],
+          dailySnapshot: null,
+          archives: {}
+        }
       };
     }
 
@@ -396,8 +732,11 @@
           accounts[k] = {
             ...base,
             ...saved,
-            schemes: { ...base.schemes, ...(saved.schemes || {}) }
+            schemes: { ...base.schemes, ...(saved.schemes || {}) },
+            schedule: { ...base.schedule, ...(saved.schedule || {}) },
+            goal: { ...base.goal, ...(saved.goal || {}) }
           };
+          normalizeGoalLedger(accounts[k]);
         }
         return {
           ...fb,
@@ -416,6 +755,7 @@
       if (!store.accounts[store.activeAccountId]) {
         store.accounts[store.activeAccountId] = makeAcc(store.activeAccountId, store.activeAccountId);
       }
+      normalizeGoalLedger(store.accounts[store.activeAccountId]);
       return store.accounts[store.activeAccountId];
     }
 
@@ -446,6 +786,77 @@
         .filter(it => it.text && it.text.trim())
         .map(it => `${(it.col || '通用').trim()}|${it.text.trim()}`)
         .join('\n');
+    }
+
+    function renderGoalAndMatrix() {
+      const acc = currentAcc();
+      const stats = normalizeGoalLedger(acc);
+      const g = acc.goal || {};
+      const { colCounts } = parseCatalogColumns(acc.phrasesRaw, acc.columnExpr);
+
+      document.getElementById('ext-header').textContent = `本月 (${stats.monthKey}) 脚本之外已发: ${stats.externalSum} 条`;
+
+      const extList = document.getElementById('ext-log-list');
+      const logs = g.externalLogs || [];
+      extList.innerHTML = logs.map((item, idx) => {
+        const sign = Number(item.delta) >= 0 ? `+${item.delta}` : `${item.delta}`;
+        return `<div class="ext-log-row">
+          <span>${item.timeLabel || formatMmDdHhMm(item.ts)} ${sign} · ${item.remark || '未备注'}</span>
+          <button type="button" class="btn-ghost btn-sm del-ext-btn" data-idx="${idx}">删</button>
+        </div>`;
+      }).join('');
+
+      extList.querySelectorAll('.del-ext-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-idx'));
+          acc.goal.externalLogs.splice(idx, 1);
+          acc.goal.dailySnapshot = null;
+          saveLocal();
+          renderGoalAndMatrix();
+        });
+      });
+
+      const matrixEl = document.getElementById('col-matrix');
+      const groups = { 氛围: [], 关注: [], 拉榜: [] };
+      Object.keys(colCounts).forEach(col => {
+        groups[classifyColumnGroup(col)].push(col);
+      });
+      const selectedSet = new Set(g.selectedCols || []);
+      matrixEl.innerHTML = Object.entries(groups).map(([grpName, cols]) => {
+        if (!cols.length) return '';
+        return `<div class="col-grp-label">${grpName}</div>
+          <div class="col-chk-wrap">${cols.map(c => `
+            <label class="col-chk-item">
+              <input type="checkbox" class="matrix-col-chk" value="${c.replace(/"/g, '&quot;')}" ${selectedSet.has(c) ? 'checked' : ''} />
+              <span>${c}(${colCounts[c]})</span>
+            </label>
+          `).join('')}</div>`;
+      }).join('');
+
+      matrixEl.querySelectorAll('.matrix-col-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          acc.goal.selectedCols = Array.from(matrixEl.querySelectorAll('.matrix-col-chk:checked')).map(x => x.value);
+          saveLocal();
+          renderGoalAndMatrix();
+        });
+      });
+
+      const scopeDesc = g.scopeMode === 'all_cols'
+        ? '全部小栏目轮流发'
+        : g.scopeMode === 'current_col'
+        ? '当前栏目'
+        : `自选 ${(g.selectedCols || []).length} 个栏目轮流发`;
+
+      document.getElementById('goal-summary-box').textContent = [
+        `月目标 ${stats.monthTarget} · 本月已发 ${stats.monthSent} · 还差 ${stats.monthRemaining}`,
+        `控速范围：${scopeDesc}`,
+        `手动速度：每分钟 ${Number(acc.rateMin || 10.5).toFixed(1)}~${Number(acc.rateMax || 14.5).toFixed(1)} 条，每 ${acc.switchMin || 5}~${acc.switchMax || 10} 分钟换一次`,
+        `今日份额 ${stats.todayQuota} 条 = (月目标 − 今天之前已发 ${stats.beforeTodaySent}) ÷ 本月还有 ${stats.remainingLiveDays} 个直播日（含今天）`,
+        `份额当天固定不变，明天用最新累计重算；没完成的会自动摊给剩下的天数`,
+        `今日：已发 ${stats.todaySent} · 还差 ${stats.todayRemaining} · 今天剩余直播 ${stats.remLiveMins} 分钟`,
+        `系统算出的需要速度：每分钟 ${stats.neededPerMin.toFixed(2)} 条，仅供参考（上限 ${g.perMinCap} 条/分，${g.acceptIncompleteGoal ? '接受不完成目标' : '尽力追赶目标'}）`,
+        `当前：${stats.inLiveWindow ? '直播时段内' : '不在直播时段'}`
+      ].join('\n');
     }
 
     function renderExprVisual(exprStr) {
@@ -503,6 +914,27 @@
       const newName = document.getElementById('acc-name-input').value.trim();
       if (newName) acc.name = newName;
 
+      const prevTarget = acc.goal.monthTarget;
+      const nextTarget = Math.max(0, Number(document.getElementById('month-target').value) || 0);
+      if (prevTarget !== nextTarget) acc.goal.dailySnapshot = null;
+      acc.goal.monthTarget = nextTarget;
+      acc.goal.perMinCap = Math.max(1, Number(document.getElementById('per-min-cap').value) || 17);
+      acc.goal.autoByGoal = document.getElementById('chk-auto-by-goal').checked;
+      acc.goal.manualSpeedEnabled = document.getElementById('chk-manual-speed-en').checked;
+      acc.goal.continueAfterLive = document.getElementById('chk-continue-after-live').checked;
+      acc.goal.manualSpeedOnlyInLive = document.getElementById('chk-manual-only-live').checked;
+      acc.goal.randomRotateInterval = document.getElementById('chk-random-rotate').checked;
+      acc.goal.acceptIncompleteGoal = document.getElementById('chk-accept-incomplete').checked;
+      acc.goal.scopeMode = document.getElementById('scope-mode').value;
+
+      acc.schedule = {
+        timezone: document.getElementById('tz-select').value || '北京时间',
+        dayStart: document.getElementById('day-start').value.trim() || '11:50',
+        dayEnd: document.getElementById('day-end').value.trim() || '15:00',
+        nightStart: document.getElementById('night-start').value.trim() || '18:50',
+        nightEnd: document.getElementById('night-end').value.trim() || '00:30'
+      };
+
       acc.schemes = {
         columnPriority: document.getElementById('chk-s1').checked,
         autoRecognize: document.getElementById('chk-s2').checked,
@@ -512,8 +944,8 @@
       acc.realSend = document.getElementById('chk-real-send').checked;
       acc.autoResume = document.getElementById('chk-auto-resume').checked;
 
-      acc.rateMin = Math.max(1, Number(document.getElementById('rate-min').value) || 11);
-      acc.rateMax = Math.max(acc.rateMin, Number(document.getElementById('rate-max').value) || 14);
+      acc.rateMin = Math.max(0.5, Number(document.getElementById('rate-min').value) || 10.5);
+      acc.rateMax = Math.max(acc.rateMin, Number(document.getElementById('rate-max').value) || 14.5);
       acc.switchMin = Math.max(1, Number(document.getElementById('switch-min').value) || 5);
       acc.switchMax = Math.max(acc.switchMin, Number(document.getElementById('switch-max').value) || 10);
       acc.columnExpr = document.getElementById('col-expr-input').value.trim();
@@ -570,6 +1002,7 @@
           renderExprVisual(inp.value);
           collectForm();
           saveLocal();
+          renderGoalAndMatrix();
         });
       });
 
@@ -600,6 +1033,7 @@
             currentAcc().phrasesRaw = serializeLines(all);
             saveLocal();
             renderPhraseManager();
+            renderGoalAndMatrix();
           }
         });
         row.querySelector('.btn-copy-one').addEventListener('click', () => {
@@ -612,6 +1046,7 @@
           currentAcc().phrasesRaw = serializeLines(all);
           saveLocal();
           renderPhraseManager();
+          renderGoalAndMatrix();
         });
       });
     }
@@ -623,6 +1058,8 @@
         .join('');
 
       const acc = currentAcc();
+      const g = acc.goal || {};
+      const sch = acc.schedule || {};
       document.getElementById('acc-name-input').value = acc.name || '';
 
       const runBtn = document.getElementById('btn-remote-run');
@@ -634,6 +1071,21 @@
         runBtn.className = 'btn-danger btn-sm';
       }
 
+      document.getElementById('month-target').value = g.monthTarget ?? 150000;
+      document.getElementById('per-min-cap').value = g.perMinCap ?? 17;
+      document.getElementById('chk-auto-by-goal').checked = g.autoByGoal !== false;
+      document.getElementById('chk-manual-speed-en').checked = g.manualSpeedEnabled !== false;
+      document.getElementById('chk-continue-after-live').checked = g.continueAfterLive !== false;
+      document.getElementById('chk-manual-only-live').checked = g.manualSpeedOnlyInLive !== false;
+      document.getElementById('chk-random-rotate').checked = !!g.randomRotateInterval;
+      document.getElementById('chk-accept-incomplete').checked = g.acceptIncompleteGoal !== false;
+      document.getElementById('scope-mode').value = g.scopeMode || 'selected_cols';
+      document.getElementById('tz-select').value = sch.timezone || '北京时间';
+      document.getElementById('day-start').value = sch.dayStart || '11:50';
+      document.getElementById('day-end').value = sch.dayEnd || '15:00';
+      document.getElementById('night-start').value = sch.nightStart || '18:50';
+      document.getElementById('night-end').value = sch.nightEnd || '00:30';
+
       document.getElementById('chk-s1').checked = !!acc.schemes?.columnPriority;
       document.getElementById('chk-s2').checked = !!acc.schemes?.autoRecognize;
       document.getElementById('chk-s3').checked = !!acc.schemes?.otherScheme;
@@ -641,8 +1093,8 @@
       document.getElementById('chk-real-send').checked = acc.realSend !== false;
       document.getElementById('chk-auto-resume').checked = acc.autoResume !== false;
 
-      document.getElementById('rate-min').value = acc.rateMin ?? 11;
-      document.getElementById('rate-max').value = acc.rateMax ?? 14;
+      document.getElementById('rate-min').value = acc.rateMin ?? 10.5;
+      document.getElementById('rate-max').value = acc.rateMax ?? 14.5;
       document.getElementById('switch-min').value = acc.switchMin ?? 5;
       document.getElementById('switch-max').value = acc.switchMax ?? 10;
       document.getElementById('col-expr-input').value = acc.columnExpr || '';
@@ -654,6 +1106,7 @@
       document.getElementById('gist-token-input').value = store.remote?.gistToken || '';
 
       renderPhraseManager();
+      renderGoalAndMatrix();
     }
 
     async function pullCloud(force = false) {
@@ -692,7 +1145,22 @@
           if (remoteData.accounts) {
             for (const [k, v] of Object.entries(remoteData.accounts)) {
               const base = makeAcc(k, k);
-              store.accounts[k] = { ...base, ...v, schemes: { ...base.schemes, ...(v.schemes || {}) } };
+              const localGoal = store.accounts[k]?.goal || {};
+              store.accounts[k] = {
+                ...base,
+                ...v,
+                schemes: { ...base.schemes, ...(v.schemes || {}) },
+                schedule: { ...base.schedule, ...(v.schedule || {}) },
+                goal: {
+                  ...base.goal,
+                  ...(v.goal || {}),
+                  scriptSent: localGoal.scriptSent ?? 0,
+                  externalLogs: localGoal.externalLogs || [],
+                  dailySnapshot: localGoal.dailySnapshot || null,
+                  archives: localGoal.archives || {}
+                }
+              };
+              normalizeGoalLedger(store.accounts[k]);
             }
             saveLocal();
             renderForm();
@@ -758,6 +1226,51 @@
         setStatus(`已存本地；云端同步失败（${e.message}）`);
       }
     }
+
+    document.getElementById('btn-ext-add').addEventListener('click', () => {
+      const delta = Number(document.getElementById('ext-delta').value);
+      const remark = document.getElementById('ext-remark').value.trim() || '手动补录';
+      if (!delta || Number.isNaN(delta)) return;
+      const acc = currentAcc();
+      const now = new Date();
+      acc.goal.externalLogs.unshift({
+        ts: Date.now(),
+        dayKey: currentDayKey(now),
+        timeLabel: formatMmDdHhMm(now.getTime()),
+        delta,
+        remark
+      });
+      document.getElementById('ext-delta').value = '';
+      document.getElementById('ext-remark').value = '';
+      saveLocal();
+      renderGoalAndMatrix();
+      setStatus(`已加入脚本外条数 ${delta >= 0 ? '+' + delta : delta} · ${remark}`);
+    });
+
+    document.getElementById('btn-matrix-all').addEventListener('click', () => {
+      const acc = currentAcc();
+      const { colCounts } = parseCatalogColumns(acc.phrasesRaw, acc.columnExpr);
+      acc.goal.selectedCols = Object.keys(colCounts);
+      saveLocal();
+      renderGoalAndMatrix();
+    });
+
+    document.getElementById('btn-matrix-clear').addEventListener('click', () => {
+      const acc = currentAcc();
+      acc.goal.selectedCols = [];
+      saveLocal();
+      renderGoalAndMatrix();
+    });
+
+    ['month-target', 'per-min-cap', 'chk-auto-by-goal', 'chk-manual-speed-en', 'rate-min', 'rate-max',
+     'switch-min', 'switch-max', 'chk-continue-after-live', 'chk-manual-only-live', 'chk-random-rotate',
+     'chk-accept-incomplete', 'scope-mode', 'day-start', 'day-end', 'night-start', 'night-end'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        collectForm();
+        saveLocal();
+        renderGoalAndMatrix();
+      });
+    });
 
     document.getElementById('acc-select').addEventListener('change', (e) => {
       collectForm();
@@ -827,12 +1340,14 @@
         a.rateMax = src.rateMax;
         a.switchMin = src.switchMin;
         a.switchMax = src.switchMax;
+        a.schedule = { ...src.schedule };
       });
       saveAndPush(false);
     });
 
     document.getElementById('col-expr-input').addEventListener('change', (e) => {
       renderExprVisual(e.target.value);
+      renderGoalAndMatrix();
     });
 
     document.getElementById('btn-remote-run').addEventListener('click', () => {
@@ -852,6 +1367,7 @@
       document.getElementById('new-phrase-text').value = '';
       saveLocal();
       renderPhraseManager();
+      renderGoalAndMatrix();
     });
 
     document.getElementById('new-phrase-text').addEventListener('keydown', (e) => {
@@ -871,6 +1387,7 @@
       document.getElementById('raw-phrase-box').style.display = isRawMode ? 'block' : 'none';
       e.target.textContent = isRawMode ? '切换：可视化分栏目' : '切换：批量文本编辑';
       renderPhraseManager();
+      renderGoalAndMatrix();
     });
 
     document.getElementById('btn-batch-import').addEventListener('click', () => {
@@ -881,6 +1398,7 @@
       currentAcc().phrasesRaw = serializeLines([...existing, ...incoming]);
       saveLocal();
       renderPhraseManager();
+      renderGoalAndMatrix();
       setStatus(`已批量导入 ${incoming.length} 条短语到「${currentAcc().name}」`);
     });
 
