@@ -458,6 +458,24 @@
         });
     }
 
+    function parseImportLines(raw) {
+      let big = '', small = '';
+      const out = [];
+      for (const original of String(raw || '').split(/\r\n|\n|\r/)) {
+        const line = original.replace(/^\uFEFF/, '').trim();
+        if (!line) continue;
+        const header = line.match(/^@([^#|]+)(?:#([^|]+))?$/);
+        if (header) { big = header[1].trim(); small = (header[2] || '').trim(); continue; }
+        const sub = line.match(/^#([^|]+)$/);
+        if (sub) { if (!big) throw Error('小栏目之前缺少 @大栏目：'+line); small = sub[1].trim(); continue; }
+        const pipe = line.indexOf('|');
+        if (pipe > 0 && !big) { out.push({col:line.slice(0,pipe).trim(),text:line.slice(pipe+1).trim()}); continue; }
+        if (big && !small) throw Error('大栏目 '+big+' 下缺少 #小栏目');
+        out.push({col:big ? big+'#'+small : '通用',text:line});
+      }
+      return out.filter(x=>x.text);
+    }
+
     function serializeLines(items) {
       return items
         .filter(it => it.text && it.text.trim())
@@ -474,7 +492,7 @@
       const groups=new Map();
       for(const col of counts.keys()){const group=col.split(/[#：:]/)[0]; if(!groups.has(group))groups.set(group,[]);groups.get(group).push(col);}
       function update(cols,enabled){const cur=parseExprItems(document.getElementById('col-expr-input').value);for(const col of cols){const found=cur.filter(x=>x.col===col);if(found.length)found.forEach(x=>x.enabled=enabled);else cur.push({col,kw:col,enabled});}const value=serializeExprItems(cur);document.getElementById('col-expr-input').value=value;collectForm();saveLocal();renderExprVisual(value);}
-      for(const [group,cols] of groups){const section=document.createElement('div');const title=document.createElement('div');title.textContent=group;title.style.color='var(--muted)';section.append(title);const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px 14px;padding:5px 0';for(const col of cols){const label=document.createElement('label');label.style.cssText='display:inline-flex;align-items:center;gap:5px';const chk=document.createElement('input');chk.type='checkbox';chk.checked=items.some(x=>x.col===col&&x.enabled);chk.onchange=()=>update([col],chk.checked);label.append(chk,document.createTextNode(col+' ('+counts.get(col)+')'));row.append(label);}section.append(row);box.append(section);}
+      for(const [group,cols] of groups){const section=document.createElement('div');const title=document.createElement('div');title.textContent=group;title.style.color='var(--muted)';section.append(title);const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px 14px;padding:5px 0';for(const col of cols){const label=document.createElement('label');label.style.cssText='display:inline-flex;align-items:center;gap:5px';const chk=document.createElement('input');chk.type='checkbox';chk.checked=items.some(x=>x.col===col&&x.enabled);chk.onchange=()=>update([col],chk.checked);label.append(chk,document.createTextNode((col.includes('#')?col.slice(col.indexOf('#')+1):col)+' ('+counts.get(col)+')'));row.append(label);}section.append(row);box.append(section);}
       document.getElementById('expr-all').onclick=()=>update([...counts.keys()],true);
       document.getElementById('expr-none').onclick=()=>update([...counts.keys()],false);
     }
@@ -842,23 +860,46 @@
     });
 
     document.getElementById('btn-batch-import').addEventListener('click', () => {
-      const input = prompt('粘贴短语库（每行一条，支持“栏目|短语”，将追加到当前账号）：');
+      const input = prompt('粘贴短语库（每行一条，支持 @大栏目、#小栏目 或“栏目|短语”，将追加到当前账号）：');
       if (!input) return;
       const existing = parseLines(currentAcc().phrasesRaw);
-      const incoming = parseLines(input);
+      let incoming; try { incoming = parseImportLines(input); } catch(err) { setStatus("导入失败："+err.message); return; }
       currentAcc().phrasesRaw = serializeLines([...existing, ...incoming]);
       saveLocal();
       renderPhraseManager();
       setStatus(`已批量导入 ${incoming.length} 条短语到「${currentAcc().name}」`);
     });
 
+    function chooseFileImportMode(name, oldCount, newCount) {
+      return new Promise(resolve=>{
+        const dialog=document.createElement('dialog');
+        dialog.style.cssText='background:#151923;color:#e5e7eb;border:1px solid #394457;border-radius:12px;padding:22px;max-width:90vw;width:420px';
+        const title=document.createElement('h3');title.textContent='选择短语库导入方式';
+        const info=document.createElement('p');info.textContent='当前账号：'+name+'；原有 '+oldCount+' 条，本次读取 '+newCount+' 条。';
+        const note=document.createElement('p');note.textContent='合并：保留原有短语并去重追加。覆盖：删除当前账号原有短语，仅保留本次导入内容。';
+        const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;flex-wrap:wrap';
+        for(const [value,label] of [['merge','合并'],['replace','覆盖'],['','取消']]){
+          const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent=label;b.onclick=()=>dialog.close(value);row.append(b);
+        }
+        dialog.append(title,info,note,row);document.body.append(dialog);
+        dialog.addEventListener('close',()=>{const value=dialog.returnValue;dialog.remove();resolve(value);},{once:true});
+        dialog.showModal();
+      });
+    }
     document.getElementById('phrase-file-btn').onclick=()=>document.getElementById('phrase-file').click();
     document.getElementById('phrase-file').onchange=async(e)=>{
       const file=e.target.files[0];e.target.value='';if(!file)return;
       const account=currentAcc();
       try{if(file.size>5000000)throw Error('文件超过5MB');let raw=(await file.text()).replace(/^\uFEFF/,'');
         if(/\.js$/i.test(file.name)){const m=raw.match(/^\s*(?:(?:const|let|var)\s+[\w$]+\s*=\s*|export\s+default\s+)?(`[^`]*`|\[[\s\S]*\])\s*;?\s*$/);if(!m)throw Error('JS仅支持纯数据数组或模板字符串，不执行脚本');if(m[1][0]==='`'){raw=m[1].slice(1,-1);if(raw.includes('${'))throw Error('不支持动态模板');}else{const arr=JSON.parse(m[1]);if(!Array.isArray(arr)||!arr.every(x=>typeof x==='string'))throw Error('数组必须全部为字符串');raw=arr.join('\n');}}
-        const incoming=parseLines(raw).filter(x=>x.text);if(!incoming.length)throw Error('没有可导入短语');if(currentAcc()!==account)throw Error('账号已切换，请重新导入');collectForm();const existing=parseLines(account.phrasesRaw);const seen=new Set(existing.map(x=>JSON.stringify([x.col,x.text])));const added=incoming.filter(x=>{const k=JSON.stringify([x.col,x.text]);if(seen.has(k))return false;seen.add(k);return true;});account.phrasesRaw=serializeLines([...existing,...added]);saveLocal();renderPhraseManager();setStatus('已追加 '+added.length+' 条短语（重复项已跳过）');
+        const incoming=parseImportLines(raw);if(!incoming.length)throw Error('没有可导入短语');if(currentAcc()!==account)throw Error('账号已切换，请重新导入');const existing=parseLines(isRawMode?document.getElementById('phrases-textarea').value:account.phrasesRaw);
+        const mode=await chooseFileImportMode(account.name,existing.length,incoming.length);
+        if(!mode){setStatus('已取消导入');return;}
+        if(currentAcc()!==account)throw Error('账号已切换，请重新导入');
+        const base=mode==='merge'?existing:[];
+        const seen=new Set(base.map(x=>JSON.stringify([x.col,x.text])));
+        const added=incoming.filter(x=>{const k=JSON.stringify([x.col,x.text]);if(seen.has(k))return false;seen.add(k);return true;});
+        account.phrasesRaw=serializeLines([...base,...added]);saveLocal();renderPhraseManager();setStatus((mode==='merge'?'已合并 ':'已覆盖：导入 ')+added.length+' 条短语（重复项已跳过）');
       }catch(err){setStatus('导入失败：'+err.message);}
     };
     document.getElementById('btn-save').addEventListener('click', () => saveAndPush(false));
