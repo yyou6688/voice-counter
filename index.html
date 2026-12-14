@@ -261,7 +261,8 @@
 
         <div>
           <div style="color:#cbd5e1; margin-bottom:6px;">手动方案 / 栏目表达式（可勾选启用）：</div>
-          <div id="expr-visual-list" class="expr-box-list"></div>
+          <div id="expr-visual-list" class="expr-box-list" style="background:var(--card-sub);border:1px solid #2a3449;border-radius:8px;padding:10px"></div>
+<div class="row" style="margin-bottom:8px"><button id="expr-all" class="btn-ghost btn-sm">全选</button><button id="expr-none" class="btn-ghost btn-sm">清空</button></div>
           <input type="text" id="col-expr-input" placeholder="例：@氛围1#夸主播/@关注#关注迪/@PK#冲刺" />
           <div id="quick-expr-bar" class="row" style="margin-top: 8px; gap: 6px;"></div>
         </div>
@@ -274,6 +275,7 @@
         <span>4. 当前账号独立短语库（分栏目管理）</span>
         <div class="row">
           <button id="btn-toggle-mode" class="btn-ghost btn-sm">切换：批量文本编辑</button>
+          <input id="phrase-file" type="file" accept=".txt,.js" hidden><button id="phrase-file-btn" class="btn-ghost btn-sm">导入文件 (.txt / .js)</button>
           <button id="btn-batch-import" class="btn-amber btn-sm">粘贴导入短语库</button>
         </div>
       </h2>
@@ -441,6 +443,7 @@
       document.getElementById('status-bar').textContent = msg;
     }
 
+    function escapeHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
     function parseLines(raw) {
       return String(raw || '')
         .split(/\r?\n/)
@@ -464,16 +467,16 @@
 
     function renderExprVisual(exprStr) {
       const box = document.getElementById('expr-visual-list');
-      const items = parseExprItems(exprStr);
-      const cols = [...new Set([...parseLines(currentAcc().phrasesRaw).map(x=>x.col), ...items.map(x=>x.col)])];
-      box.replaceChildren();
-      box.style.maxHeight='240px'; box.style.overflow='auto';
-      for (const col of cols) {
-        const row=document.createElement('label'); row.className='expr-card-row';
-        const chk=document.createElement('input'); chk.type='checkbox'; chk.checked=items.some(x=>x.col===col && x.enabled);
-        row.append(chk,document.createTextNode(col+' ('+parseLines(currentAcc().phrasesRaw).filter(x=>x.col===col).length+')')); box.append(row);
-        chk.onchange=()=>{const cur=parseExprItems(document.getElementById('col-expr-input').value); const found=cur.filter(x=>x.col===col); if(found.length) found.forEach(x=>x.enabled=chk.checked); else cur.push({col,kw:col,enabled:chk.checked}); document.getElementById('col-expr-input').value=serializeExprItems(cur); collectForm();saveLocal();};
-      }
+      const items = parseExprItems(exprStr), counts = new Map();
+      for (const x of parseLines(currentAcc().phrasesRaw)) counts.set(x.col,(counts.get(x.col)||0)+1);
+      for (const x of items) if (!counts.has(x.col)) counts.set(x.col,0);
+      box.replaceChildren(); box.style.maxHeight='240px'; box.style.overflow='auto';
+      const groups=new Map();
+      for(const col of counts.keys()){const group=col.split(/[#：:]/)[0]; if(!groups.has(group))groups.set(group,[]);groups.get(group).push(col);}
+      function update(cols,enabled){const cur=parseExprItems(document.getElementById('col-expr-input').value);for(const col of cols){const found=cur.filter(x=>x.col===col);if(found.length)found.forEach(x=>x.enabled=enabled);else cur.push({col,kw:col,enabled});}const value=serializeExprItems(cur);document.getElementById('col-expr-input').value=value;collectForm();saveLocal();renderExprVisual(value);}
+      for(const [group,cols] of groups){const section=document.createElement('div');const title=document.createElement('div');title.textContent=group;title.style.color='var(--muted)';section.append(title);const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px 14px;padding:5px 0';for(const col of cols){const label=document.createElement('label');label.style.cssText='display:inline-flex;align-items:center;gap:5px';const chk=document.createElement('input');chk.type='checkbox';chk.checked=items.some(x=>x.col===col&&x.enabled);chk.onchange=()=>update([col],chk.checked);label.append(chk,document.createTextNode(col+' ('+counts.get(col)+')'));row.append(label);}section.append(row);box.append(section);}
+      document.getElementById('expr-all').onclick=()=>update([...counts.keys()],true);
+      document.getElementById('expr-none').onclick=()=>update([...counts.keys()],false);
     }
 
     function collectForm() {
@@ -522,7 +525,7 @@
 
       tagsBar.innerHTML = allTags.map(c => {
         const label = c === 'ALL' ? `全部栏目 (${items.length})` : `${c} (${items.filter(x => x.col === c).length})`;
-        return `<span class="col-tag ${selectedColFilter === c ? 'active' : ''}" data-col="${c}">${label}</span>`;
+        return `<span class="col-tag ${selectedColFilter === c ? 'active' : ''}" data-col="${escapeHtml(c)}">${escapeHtml(label)}</span>`;
       }).join('');
 
       tagsBar.querySelectorAll('.col-tag').forEach(el => {
@@ -548,8 +551,8 @@
 
       listEl.innerHTML = filtered.map(it => `
         <div class="phrase-row" data-idx="${it.idx}">
-          <span class="phrase-col-pill">${it.col}</span>
-          <input type="text" class="phrase-text-input" value="${it.text.replace(/"/g, '&quot;')}" />
+          <span class="phrase-col-pill">${escapeHtml(it.col)}</span>
+          <input type="text" class="phrase-text-input" value="${escapeHtml(it.text)}" />
           <button type="button" class="btn-ghost btn-sm btn-copy-one">复制</button>
           <button type="button" class="btn-danger btn-sm btn-del-one">删</button>
         </div>
@@ -849,6 +852,15 @@
       setStatus(`已批量导入 ${incoming.length} 条短语到「${currentAcc().name}」`);
     });
 
+    document.getElementById('phrase-file-btn').onclick=()=>document.getElementById('phrase-file').click();
+    document.getElementById('phrase-file').onchange=async(e)=>{
+      const file=e.target.files[0];e.target.value='';if(!file)return;
+      const account=currentAcc();
+      try{if(file.size>5000000)throw Error('文件超过5MB');let raw=(await file.text()).replace(/^\uFEFF/,'');
+        if(/\.js$/i.test(file.name)){const m=raw.match(/^\s*(?:(?:const|let|var)\s+[\w$]+\s*=\s*|export\s+default\s+)?(`[^`]*`|\[[\s\S]*\])\s*;?\s*$/);if(!m)throw Error('JS仅支持纯数据数组或模板字符串，不执行脚本');if(m[1][0]==='`'){raw=m[1].slice(1,-1);if(raw.includes('${'))throw Error('不支持动态模板');}else{const arr=JSON.parse(m[1]);if(!Array.isArray(arr)||!arr.every(x=>typeof x==='string'))throw Error('数组必须全部为字符串');raw=arr.join('\n');}}
+        const incoming=parseLines(raw).filter(x=>x.text);if(!incoming.length)throw Error('没有可导入短语');if(currentAcc()!==account)throw Error('账号已切换，请重新导入');collectForm();const existing=parseLines(account.phrasesRaw);const seen=new Set(existing.map(x=>JSON.stringify([x.col,x.text])));const added=incoming.filter(x=>{const k=JSON.stringify([x.col,x.text]);if(seen.has(k))return false;seen.add(k);return true;});account.phrasesRaw=serializeLines([...existing,...added]);saveLocal();renderPhraseManager();setStatus('已追加 '+added.length+' 条短语（重复项已跳过）');
+      }catch(err){setStatus('导入失败：'+err.message);}
+    };
     document.getElementById('btn-save').addEventListener('click', () => saveAndPush(false));
     document.getElementById('btn-pull').addEventListener('click', () => pullCloud(true));
 
