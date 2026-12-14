@@ -149,14 +149,7 @@
       background: #0c1017 !important;
       border-color: #3b82f6 !important;
     }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height:1.5; }
-    .speed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-    .speed-field{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#cbd5e1}
-    .speed-field input[type=number],.speed-field input[type=text],.speed-field input[type=time]{width:100px}
-    .scope-box{max-height:310px;overflow:auto;background:#10131c;border:1px solid #293246;border-radius:10px;padding:10px;margin-top:8px}
-    .scope-group{margin-bottom:9px}.scope-title{color:#94a3b8;font-size:12px;margin:5px 0}
-    .scope-items{display:flex;flex-wrap:wrap;gap:8px 12px}.scope-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-    .record-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.record-row{display:flex;justify-content:space-between;align-items:center;background:#10131c;padding:7px 9px;border-radius:8px}
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -231,7 +224,21 @@
       </div>
 
       <div class="card">
-        <h2>3. 控场节奏与栏目表达式（多选 + 上下移动）</h2>
+        <h2>3. 目标与速度</h2>
+        <div id="goal-panel" style="display:grid;gap:10px;margin-bottom:14px">
+          <div class="row">月目标 <input id="goal-month" type="number" min="0" style="width:110px"> 条　每分钟上限 <input id="goal-cap" type="number" min="1" style="width:75px"> 条</div>
+          <strong id="goal-total"></strong>
+          <div class="row">本次增加 <input id="goal-add" type="number" min="1" style="width:100px"> 备注 <input id="goal-note" type="text" style="width:130px"><button id="goal-append" class="btn-save">加入</button></div>
+          <div id="goal-records" style="max-height:120px;overflow:auto"></div>
+          <div class="hint">每台设备独立记账，记录按月保存。以下为本地计划与统计，不改变实际发送机制。</div>
+          <label>控速范围（计划） <select id="goal-scope" style="width:auto"><option>当前栏目</option><option>某个大栏目</option><option>自选小栏目</option><option>栏目方案</option></select></label>
+          <div id="goal-columns" style="max-height:220px;overflow:auto;background:var(--card-sub);padding:8px"></div>
+          <div class="row"><button id="goal-all" class="btn-ghost">全选</button><button id="goal-none" class="btn-ghost">清空</button></div>
+          <label>时间按 <select id="goal-zone" style="width:auto"><option>北京时间</option><option>越南时间</option><option>设备本地时间</option></select></label>
+          <div class="row">午场 <input id="goal-am1" type="time"> ~ <input id="goal-am2" type="time"></div>
+          <div class="row">晚场 <input id="goal-pm1" type="time"> ~ <input id="goal-pm2" type="time"></div>
+          <div id="goal-summary" class="status-bar"></div>
+        </div>
         <div style="margin-bottom: 12px;">
           <div style="color:#cbd5e1; margin-bottom:6px;">发评论速率（默认 11~14 条/分）：</div>
           <div class="num-group">
@@ -253,7 +260,7 @@
         </div>
 
         <div>
-          <div style="color:#cbd5e1; margin-bottom:6px;">手动方案 / 栏目表达式（可勾选启用 + ↑↓ 调整顺序）：</div>
+          <div style="color:#cbd5e1; margin-bottom:6px;">手动方案 / 栏目表达式（可勾选启用）：</div>
           <div id="expr-visual-list" class="expr-box-list"></div>
           <input type="text" id="col-expr-input" placeholder="例：@氛围1#夸主播/@关注#关注迪/@PK#冲刺" />
           <div id="quick-expr-bar" class="row" style="margin-top: 8px; gap: 6px;"></div>
@@ -261,54 +268,10 @@
       </div>
     </div>
 
-    <!-- 4. 目标与速度（新增完整控速板块） -->
-    <div class="card" id="goal-speed-card">
-      <h2>4. 目标与速度</h2>
-      <div class="speed-grid">
-        <label class="speed-field">月目标 <input type="number" id="month-goal" min="0" value="150000"> 条</label>
-        <label class="speed-field">每分钟上限 <input type="number" id="minute-cap" min="1" max="60" value="17"> 条</label>
-      </div>
-      <div class="hint" id="month-summary">本月脚本之外已发：0 条</div>
-      <div class="row" style="margin-top:10px;align-items:end">
-        <label style="width:120px">本次增加<input type="number" id="external-add" min="1" placeholder="数量"></label>
-        <label style="flex:1;min-width:150px">备注<input type="text" id="external-note" placeholder="例如：人工发送"></label>
-        <button id="btn-add-external" class="btn-save">加入</button>
-      </div>
-      <div id="external-records" class="record-list"></div>
-      <div class="hint">每台设备独立记录；脚本发送数量按实际触发发送累计。本月数据按自然月统计。</div>
-      <div class="check-list" style="margin-top:10px">
-        <label class="check-item"><input type="checkbox" id="auto-target-speed"><span>按目标自动控速（仅直播时段发送）</span></label>
-        <label class="check-item"><input type="checkbox" id="manual-speed"><span>手动指定速度</span></label>
-      </div>
-      <div class="speed-grid" style="margin:8px 0">
-        <label class="speed-field">每分钟 <input type="number" id="manual-rate-min" min="1" max="60" value="10.5" step="0.1"> ~ <input type="number" id="manual-rate-max" min="1" max="60" value="14.5" step="0.1"> 条</label>
-        <label class="speed-field">每 <input type="number" id="target-switch-min" min="1" value="5"> ~ <input type="number" id="target-switch-max" min="1" value="10"> 分钟随机换一次目标</label>
-        <label class="speed-field">轮换时每 <input type="number" id="rotate-send-min" min="1" max="30" value="3"> ~ <input type="number" id="rotate-send-max" min="1" max="30" value="7"> 秒发送一条</label>
-      </div>
-      <div class="check-list">
-        <label class="check-item"><input type="checkbox" id="continue-after-live"><span>超过直播时间继续运行（直到直播间关闭）</span></label>
-        <label class="check-item"><input type="checkbox" id="live-only-send"><span>手动速度只在直播时段发送</span></label>
-        <label class="check-item"><input type="checkbox" id="random-rotate"><span>随机轮换间隔（每5~10分钟，全部栏目，3~7秒）</span></label>
-      </div>
-      <p class="hint">自动控速会根据月目标、当月已完成数量及剩余直播时间估算发送节奏；手动速度按设定区间随机发送。随机轮换打开后，会在已选控速范围内轮换栏目。</p>
-      <div style="margin-top:10px;font-weight:600">控速范围</div>
-      <div class="row" style="margin:6px 0"><select id="speed-scope-mode" style="width:auto"><option value="selected">自选小栏目</option><option value="all">全部栏目</option><option value="current">当前栏目（按表达式）</option></select><span class="hint" style="margin:0">勾选需要参与控速轮换的小栏目</span></div>
-      <div id="speed-scope-list" class="scope-box"></div>
-      <div class="row" style="margin-top:8px"><button id="btn-scope-all" class="btn-ghost">全选</button><button id="btn-scope-clear" class="btn-ghost">清空</button></div>
-      <div class="hint">控速范围只在按目标自动控速或随机轮换开启时参与栏目轮流发送；未勾选任何小栏目时，为避免误停，默认使用全部栏目。</div>
-      <div style="margin-top:12px;font-weight:600">直播时段</div>
-      <div class="row" style="margin:7px 0"><label>时区 <select id="live-timezone" style="width:auto"><option value="Asia/Shanghai">北京时间</option><option value="Asia/Ho_Chi_Minh">越南时间</option><option value="local">设备本地时间</option></select></label></div>
-      <div class="speed-grid">
-        <label class="speed-field">午场 <input type="time" id="session1-start" value="11:50"> ~ <input type="time" id="session1-end" value="15:00"></label>
-        <label class="speed-field">晚场 <input type="time" id="session2-start" value="18:50"> ~ <input type="time" id="session2-end" value="00:30"></label>
-      </div>
-      <div class="hint" id="goal-speed-status">当前控速设置尚未计算</div>
-    </div>
-
-    <!-- 5. 分栏目短语库 -->
+    <!-- 4. 分栏目短语库 -->
     <div class="card">
       <h2>
-        <span>5. 当前账号独立短语库（分栏目管理）</span>
+        <span>4. 当前账号独立短语库（分栏目管理）</span>
         <div class="row">
           <button id="btn-toggle-mode" class="btn-ghost btn-sm">切换：批量文本编辑</button>
           <button id="btn-batch-import" class="btn-amber btn-sm">粘贴导入短语库</button>
@@ -359,7 +322,6 @@
     let lastPushAt = 0;
     let blockedUntil = 0;
     let selectedColFilter = 'ALL';
-    let selectedColFilters = new Set();
     let isRawMode = false;
 
     function parseExprItems(exprStr) {
@@ -412,12 +374,7 @@
         rateMin: 11,
         rateMax: 14,
         switchMin: 5,
-        switchMax: 10,
-        monthGoal: 150000, minuteCap: 17, externalMonthSent: 0, externalRecords: [],
-        autoTargetSpeed: false, manualSpeed: true, manualRateMin: 10.5, manualRateMax: 14.5,
-        targetSwitchMin: 5, targetSwitchMax: 10, rotateSendMinSec: 3, rotateSendMaxSec: 7, continueAfterLive: true, liveOnlySend: true,
-        randomRotate: false, speedScopeMode: 'selected', speedScopeCols: [], liveTimezone: 'Asia/Shanghai',
-        session1Start: '11:50', session1End: '15:00', session2Start: '18:50', session2End: '00:30'
+        switchMax: 10
       };
     }
 
@@ -508,51 +465,15 @@
     function renderExprVisual(exprStr) {
       const box = document.getElementById('expr-visual-list');
       const items = parseExprItems(exprStr);
-      box.innerHTML = items.map((it, idx) => `
-        <div class="expr-card-row" data-idx="${idx}">
-          <input type="checkbox" class="expr-chk" ${it.enabled !== false ? 'checked' : ''} />
-          <span style="flex:1;"><strong>@${it.col}</strong>${it.kw ? `<span style="color:var(--muted);">#${it.kw}</span>` : ''}</span>
-          <button type="button" class="btn-ghost btn-sm expr-up">↑</button>
-          <button type="button" class="btn-ghost btn-sm expr-down">↓</button>
-        </div>
-      `).join('');
-
-      box.querySelectorAll('.expr-card-row').forEach(row => {
-        const idx = Number(row.getAttribute('data-idx'));
-        row.querySelector('.expr-chk').addEventListener('change', (e) => {
-          const cur = parseExprItems(document.getElementById('col-expr-input').value);
-          if (cur[idx]) {
-            cur[idx].enabled = !!e.target.checked;
-            const next = serializeExprItems(cur);
-            document.getElementById('col-expr-input').value = next;
-            renderExprVisual(next);
-            collectForm();
-            saveLocal();
-          }
-        });
-        row.querySelector('.expr-up').addEventListener('click', () => {
-          const cur = parseExprItems(document.getElementById('col-expr-input').value);
-          if (idx > 0) {
-            [cur[idx - 1], cur[idx]] = [cur[idx], cur[idx - 1]];
-            const next = serializeExprItems(cur);
-            document.getElementById('col-expr-input').value = next;
-            renderExprVisual(next);
-            collectForm();
-            saveLocal();
-          }
-        });
-        row.querySelector('.expr-down').addEventListener('click', () => {
-          const cur = parseExprItems(document.getElementById('col-expr-input').value);
-          if (idx < cur.length - 1) {
-            [cur[idx], cur[idx + 1]] = [cur[idx + 1], cur[idx]];
-            const next = serializeExprItems(cur);
-            document.getElementById('col-expr-input').value = next;
-            renderExprVisual(next);
-            collectForm();
-            saveLocal();
-          }
-        });
-      });
+      const cols = [...new Set([...parseLines(currentAcc().phrasesRaw).map(x=>x.col), ...items.map(x=>x.col)])];
+      box.replaceChildren();
+      box.style.maxHeight='240px'; box.style.overflow='auto';
+      for (const col of cols) {
+        const row=document.createElement('label'); row.className='expr-card-row';
+        const chk=document.createElement('input'); chk.type='checkbox'; chk.checked=items.some(x=>x.col===col && x.enabled);
+        row.append(chk,document.createTextNode(col+' ('+parseLines(currentAcc().phrasesRaw).filter(x=>x.col===col).length+')')); box.append(row);
+        chk.onchange=()=>{const cur=parseExprItems(document.getElementById('col-expr-input').value); const found=cur.filter(x=>x.col===col); if(found.length) found.forEach(x=>x.enabled=chk.checked); else cur.push({col,kw:col,enabled:chk.checked}); document.getElementById('col-expr-input').value=serializeExprItems(cur); collectForm();saveLocal();};
+      }
     }
 
     function collectForm() {
@@ -574,26 +495,6 @@
       acc.switchMin = Math.max(1, Number(document.getElementById('switch-min').value) || 5);
       acc.switchMax = Math.max(acc.switchMin, Number(document.getElementById('switch-max').value) || 10);
       acc.columnExpr = document.getElementById('col-expr-input').value.trim();
-      acc.monthGoal = Math.max(0, Number(document.getElementById('month-goal').value) || 0);
-      acc.minuteCap = Math.max(1, Number(document.getElementById('minute-cap').value) || 17);
-      acc.autoTargetSpeed = document.getElementById('auto-target-speed').checked;
-      acc.manualSpeed = document.getElementById('manual-speed').checked;
-      acc.manualRateMin = Math.max(1, Number(document.getElementById('manual-rate-min').value) || 10.5);
-      acc.manualRateMax = Math.max(acc.manualRateMin, Number(document.getElementById('manual-rate-max').value) || 14.5);
-      acc.targetSwitchMin = Math.max(1, Number(document.getElementById('target-switch-min').value) || 5);
-      acc.targetSwitchMax = Math.max(acc.targetSwitchMin, Number(document.getElementById('target-switch-max').value) || 10);
-      acc.rotateSendMinSec = Math.max(1, Number(document.getElementById('rotate-send-min').value) || 3);
-      acc.rotateSendMaxSec = Math.max(acc.rotateSendMinSec, Number(document.getElementById('rotate-send-max').value) || 7);
-      acc.continueAfterLive = document.getElementById('continue-after-live').checked;
-      acc.liveOnlySend = document.getElementById('live-only-send').checked;
-      acc.randomRotate = document.getElementById('random-rotate').checked;
-      acc.speedScopeMode = document.getElementById('speed-scope-mode').value;
-      acc.speedScopeCols = [...document.querySelectorAll('.speed-scope-chk:checked')].map(x => x.value);
-      acc.liveTimezone = document.getElementById('live-timezone').value;
-      acc.session1Start = document.getElementById('session1-start').value;
-      acc.session1End = document.getElementById('session1-end').value;
-      acc.session2Start = document.getElementById('session2-start').value;
-      acc.session2End = document.getElementById('session2-end').value;
 
       if (isRawMode) {
         acc.phrasesRaw = document.getElementById('phrases-textarea').value;
@@ -616,52 +517,29 @@
       const cols = Array.from(new Set(items.map(i => i.col)));
 
       const tagsBar = document.getElementById('col-tags-bar');
-      selectedColFilters = new Set([...selectedColFilters].filter(c => cols.includes(c)));
-      const allLabel = `全部栏目 (${items.length})`;
-      tagsBar.innerHTML = `<label class="col-tag ${selectedColFilters.size === 0 ? 'active' : ''}" data-col="ALL"><input type="checkbox" ${selectedColFilters.size === 0 ? 'checked' : ''}> ${allLabel}</label>` + cols.map(c => {
-        const label = `${c} (${items.filter(x => x.col === c).length})`;
-        return `<label class="col-tag ${selectedColFilters.has(c) ? 'active' : ''}" data-col="${c}"><input type="checkbox" ${selectedColFilters.has(c) ? 'checked' : ''}> ${label}</label>`;
+      const allTags = ['ALL', ...cols];
+      if (!allTags.includes(selectedColFilter)) selectedColFilter = 'ALL';
+
+      tagsBar.innerHTML = allTags.map(c => {
+        const label = c === 'ALL' ? `全部栏目 (${items.length})` : `${c} (${items.filter(x => x.col === c).length})`;
+        return `<span class="col-tag ${selectedColFilter === c ? 'active' : ''}" data-col="${c}">${label}</span>`;
       }).join('');
 
       tagsBar.querySelectorAll('.col-tag').forEach(el => {
-        el.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          const col = el.getAttribute('data-col');
-          if (col === 'ALL') selectedColFilters.clear();
-          else {
-            if (selectedColFilters.has(col)) selectedColFilters.delete(col);
-            else selectedColFilters.add(col);
-            document.getElementById('new-phrase-col').value = col;
+        el.addEventListener('click', () => {
+          selectedColFilter = el.getAttribute('data-col');
+          if (selectedColFilter !== 'ALL') {
+            document.getElementById('new-phrase-col').value = selectedColFilter;
           }
-          // 多选栏目同步到栏目表达式；已存在的栏目保留关键词与启用状态
-          const exprInput = document.getElementById('col-expr-input');
-          const exprItems = parseExprItems(exprInput.value).filter(it => !cols.includes(it.col) || selectedColFilters.has(it.col));
-          for (const c of selectedColFilters) if (!exprItems.some(it => it.col === c)) exprItems.push({col:c, kw:c, enabled:true});
-          exprInput.value = serializeExprItems(exprItems);
-          renderExprVisual(exprInput.value);
-          collectForm(); saveLocal();
           renderPhraseManager();
         });
       });
 
-      const quickBar = document.getElementById('quick-expr-bar');
-      quickBar.innerHTML = cols.map(c =>
-        `<button type="button" class="btn-ghost btn-sm" data-insert-col="${c}">+ @${c}</button>`
-      ).join('');
-      quickBar.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const c = btn.getAttribute('data-insert-col');
-          const inp = document.getElementById('col-expr-input');
-          const token = `@${c}#${c}`;
-          inp.value = inp.value ? `${inp.value}/${token}` : token;
-          renderExprVisual(inp.value);
-          collectForm();
-          saveLocal();
-        });
-      });
+      renderExprVisual(document.getElementById('col-expr-input').value);
+      renderGoal();
 
       const listEl = document.getElementById('phrase-list');
-      const filtered = selectedColFilters.size === 0 ? items : items.filter(i => selectedColFilters.has(i.col));
+      const filtered = selectedColFilter === 'ALL' ? items : items.filter(i => i.col === selectedColFilter);
 
       if (!filtered.length) {
         listEl.innerHTML = `<div style="color:var(--muted);padding:12px;text-align:center;">当前栏目暂无短语，请在上方添加或批量粘贴导入</div>`;
@@ -703,26 +581,6 @@
       });
     }
 
-    function renderSpeedScope() {
-      const acc = currentAcc();
-      const lines = parseLines(acc.phrasesRaw);
-      const groups = new Map();
-      lines.forEach(x => { if (!groups.has(x.col)) groups.set(x.col, 0); groups.set(x.col, groups.get(x.col) + 1); });
-      const exprCols = parseExprItems(acc.columnExpr || '').filter(x => x.enabled !== false).map(x => x.col);
-      const mode = document.getElementById('speed-scope-mode').value;
-      let cols = [...groups.keys()];
-      if (mode === 'current') cols = [...new Set(exprCols)].filter(c => groups.has(c));
-      const selected = new Set(acc.speedScopeCols || []);
-      document.getElementById('speed-scope-list').innerHTML = cols.length ? cols.map(col => `<label class="scope-item"><input class="speed-scope-chk" type="checkbox" value="${escapeHtml(col)}" ${mode === 'all' || selected.has(col) ? 'checked' : ''}><span>${escapeHtml(col)}(${groups.get(col)})</span></label>`).join('') : '<span class="hint">短语库还没有栏目，请先在短语库中添加“栏目|短语”。</span>';
-    }
-    function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-    function renderGoalSummary(){
-      const a=currentAcc(); const records=Array.isArray(a.externalRecords)?a.externalRecords:[];
-      document.getElementById('month-summary').textContent=`本月脚本之外已发：${Number(a.externalMonthSent||0)} 条 · 月目标 ${Number(a.monthGoal||150000)} 条`;
-      document.getElementById('external-records').innerHTML=records.map((r,i)=>`<div class="record-row"><span>${escapeHtml(r.time||'')}　+${Number(r.count)||0} · ${escapeHtml(r.note||'')}</span><button class="btn-ghost btn-sm" data-del-record="${i}">删</button></div>`).join('');
-      document.querySelectorAll('[data-del-record]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.delRecord);a.externalMonthSent=Math.max(0,(Number(a.externalMonthSent)||0)-(Number(a.externalRecords[i]?.count)||0));a.externalRecords.splice(i,1);saveLocal();renderGoalSummary();}));
-    }
-
     function renderForm() {
       const sel = document.getElementById('acc-select');
       sel.innerHTML = Object.values(store.accounts)
@@ -754,19 +612,6 @@
       document.getElementById('switch-max').value = acc.switchMax ?? 10;
       document.getElementById('col-expr-input').value = acc.columnExpr || '';
       renderExprVisual(acc.columnExpr || '');
-      const fields = {
-        'month-goal':acc.monthGoal??150000,'minute-cap':acc.minuteCap??17,
-        'auto-target-speed':!!acc.autoTargetSpeed,'manual-speed':acc.manualSpeed!==false,
-        'manual-rate-min':acc.manualRateMin??10.5,'manual-rate-max':acc.manualRateMax??14.5,
-        'target-switch-min':acc.targetSwitchMin??5,'target-switch-max':acc.targetSwitchMax??10,
-        'rotate-send-min':acc.rotateSendMinSec??3,'rotate-send-max':acc.rotateSendMaxSec??7,
-        'continue-after-live':acc.continueAfterLive!==false,'live-only-send':acc.liveOnlySend!==false,
-        'random-rotate':!!acc.randomRotate,'speed-scope-mode':acc.speedScopeMode||'selected',
-        'live-timezone':acc.liveTimezone||'Asia/Shanghai','session1-start':acc.session1Start||'11:50',
-        'session1-end':acc.session1End||'15:00','session2-start':acc.session2Start||'18:50','session2-end':acc.session2End||'00:30'
-      };
-      Object.entries(fields).forEach(([id,v])=>{const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=!!v;else el.value=v;}});
-      renderSpeedScope(); renderGoalSummary();
 
       document.getElementById('chk-remote-enable').checked = !!store.remote?.enabled;
       document.getElementById('gist-id-input').value = store.remote?.gistId || '';
@@ -947,7 +792,6 @@
         a.rateMax = src.rateMax;
         a.switchMin = src.switchMin;
         a.switchMax = src.switchMax;
-        ['monthGoal','minuteCap','autoTargetSpeed','manualSpeed','manualRateMin','manualRateMax','targetSwitchMin','targetSwitchMax','rotateSendMinSec','rotateSendMaxSec','continueAfterLive','liveOnlySend','randomRotate','speedScopeMode','speedScopeCols','liveTimezone','session1Start','session1End','session2Start','session2End'].forEach(k=>a[k]=Array.isArray(src[k])?[...src[k]]:src[k]);
       });
       saveAndPush(false);
     });
@@ -964,7 +808,7 @@
     });
 
     document.getElementById('btn-add-phrase').addEventListener('click', () => {
-      const col = document.getElementById('new-phrase-col').value.trim() || (selectedColFilters.size === 1 ? [...selectedColFilters][0] : '通用');
+      const col = document.getElementById('new-phrase-col').value.trim() || (selectedColFilter !== 'ALL' ? selectedColFilter : '通用');
       const txt = document.getElementById('new-phrase-text').value.trim();
       if (!txt) return;
       const all = parseLines(currentAcc().phrasesRaw);
@@ -1008,17 +852,16 @@
     document.getElementById('btn-save').addEventListener('click', () => saveAndPush(false));
     document.getElementById('btn-pull').addEventListener('click', () => pullCloud(true));
 
-    document.getElementById('btn-add-external').addEventListener('click',()=>{
-      collectForm(); const a=currentAcc(); const n=Math.floor(Number(document.getElementById('external-add').value)||0); if(n<=0)return alert('请输入大于0的数量');
-      const note=document.getElementById('external-note').value.trim(); a.externalMonthSent=(Number(a.externalMonthSent)||0)+n;
-      a.externalRecords=Array.isArray(a.externalRecords)?a.externalRecords:[]; a.externalRecords.unshift({count:n,note,time:new Date().toLocaleString()});
-      document.getElementById('external-add').value='';document.getElementById('external-note').value='';saveLocal();renderGoalSummary();
-    });
-    document.getElementById('btn-scope-all').addEventListener('click',()=>{document.querySelectorAll('.speed-scope-chk').forEach(x=>x.checked=true);collectForm();saveLocal();});
-    document.getElementById('btn-scope-clear').addEventListener('click',()=>{document.querySelectorAll('.speed-scope-chk').forEach(x=>x.checked=false);collectForm();saveLocal();});
-    document.getElementById('speed-scope-mode').addEventListener('change',()=>{collectForm();renderSpeedScope();});
-    document.getElementById('speed-scope-list').addEventListener('change',()=>{collectForm();saveLocal();});
-    document.getElementById('phrases-textarea').addEventListener('change',()=>{if(isRawMode){currentAcc().phrasesRaw=document.getElementById('phrases-textarea').value;renderSpeedScope();}});
+
+    const goalIds=['month','cap','scope','zone','am1','am2','pm1','pm2'];
+    function goalData(){const key='DD_LOCAL_GOAL_'+currentAcc().id; let data={};try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){} return {key,data:{month:150000,cap:17,scope:'自选小栏目',zone:'北京时间',am1:'11:50',am2:'15:00',pm1:'18:50',pm2:'00:30',selected:[],records:[],...data}};}
+    function saveGoal(g){localStorage.setItem(g.key,JSON.stringify(g.data));}
+    function renderGoal(){const g=goalData(),d=g.data; const el=k=>document.getElementById('goal-'+k); for(const k of goalIds){el(k).value=d[k];el(k).onchange=()=>{const n=goalData();n.data[k]=el(k).value;saveGoal(n);renderGoal();};}
+      const month=new Date().toISOString().slice(0,7), rows=d.records.filter(r=>r.date.startsWith(month)), total=rows.reduce((s,r)=>s+r.count,0);el('total').textContent='本月（'+month+'）脚本之外已发：'+total+' 条';el('summary').textContent='月目标 '+d.month+' · 已登记 '+total+' · 剩余计划 '+Math.max(0,Number(d.month)-total)+' · 已选 '+d.selected.length+' 个栏目（不含脚本发送统计）';
+      el('records').replaceChildren();for(const r of rows){const line=document.createElement('div');line.className='row';const b=document.createElement('button');b.textContent='删';b.className='btn-ghost';b.onclick=()=>{const n=goalData();n.data.records=n.data.records.filter(x=>x.id!==r.id);saveGoal(n);renderGoal();};line.append(document.createTextNode(r.date.slice(5,16).replace('T',' ')+' +'+r.count+' · '+r.note),b);el('records').append(line);}
+      const counts=new Map();for(const x of parseLines(currentAcc().phrasesRaw))counts.set(x.col,(counts.get(x.col)||0)+1);el('columns').replaceChildren();for(const [col,count] of counts){const l=document.createElement('label');l.style.display='inline-block';l.style.margin='5px';const c=document.createElement('input');c.type='checkbox';c.checked=d.selected.includes(col);c.onchange=()=>{const n=goalData();n.data.selected=c.checked?[...new Set([...n.data.selected,col])]:n.data.selected.filter(x=>x!==col);saveGoal(n);renderGoal();};l.append(c,document.createTextNode(col+'('+count+')'));el('columns').append(l);}
+      el('all').onclick=()=>{const n=goalData();n.data.selected=[...counts.keys()];saveGoal(n);renderGoal();};el('none').onclick=()=>{const n=goalData();n.data.selected=[];saveGoal(n);renderGoal();};el('append').onclick=()=>{const count=Number(el('add').value);if(!Number.isSafeInteger(count)||count<=0)return;const n=goalData();n.data.records.push({id:Date.now(),date:new Date().toISOString(),count,note:el('note').value});saveGoal(n);el('add').value='';el('note').value='';renderGoal();};
+    }
 
     renderForm();
     if (store.remote?.enabled && store.remote?.gistId) {
