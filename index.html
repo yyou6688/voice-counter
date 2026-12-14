@@ -26,7 +26,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
       font-size: 13px;
     }
-    .wrap { max-width: 960px; margin: 0 auto; }
+    .wrap { max-width: 980px; margin: 0 auto; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -98,7 +98,17 @@
     .num-group { display: flex; align-items: center; gap: 6px; }
     .num-group input { width: 74px; text-align: center; }
 
-    /* 分栏目可视化卡片 */
+    .expr-box-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .expr-card-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-sub);
+      border: 1px solid #2a3449;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
     .col-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .col-tag {
       background: #1e2638;
@@ -159,24 +169,30 @@
       <div id="status-bar" class="status-bar">本地缓存已就绪（防403冷却保护已开启）</div>
     </div>
 
-    <!-- 1. 多账号选择与远程启停总控 -->
+    <!-- 1. 多账号选择、远程启停与批量控制全部账号 -->
     <div class="card">
       <h2>
-        <span>1. 账号切换与远程运行控制（各账号配置完全独立）</span>
+        <span>1. 账号切换、远程启停与批量控制全部账号</span>
         <button id="btn-remote-run" class="btn-danger btn-sm">远程状态：已停止（点此启动）</button>
       </h2>
-      <div class="row">
+      <div class="row" style="margin-bottom: 10px;">
         <select id="acc-select" style="flex: 1.2; min-width: 200px;"></select>
         <input id="acc-name-input" type="text" placeholder="账号备注名（如：账号1·主号）" style="flex: 1; min-width: 180px;" />
         <button id="btn-add-acc" class="btn-blue">+ 新增账号</button>
         <button id="btn-copy-acc" class="btn-ghost" title="把当前账号的短语和设置复制给另一个账号">复制配置到其他号</button>
+      </div>
+      <div class="row">
+        <button id="btn-batch-start" class="btn-save btn-sm">批量：全部账号启动</button>
+        <button id="btn-batch-stop" class="btn-danger btn-sm">批量：全部账号停止</button>
+        <button id="btn-batch-realsend-on" class="btn-ghost btn-sm">批量：全部开启真实发送</button>
+        <button id="btn-batch-sync-schemes" class="btn-amber btn-sm">批量：当前方案与节奏同步到全部账号</button>
       </div>
     </div>
 
     <!-- 2. 原版控场方案 + 节奏参数 -->
     <div class="grid-2">
       <div class="card">
-        <h2>2. 勾选方案与执行开关（还原旧版 + 新增防漏）</h2>
+        <h2>2. 勾选方案与执行开关</h2>
         <div class="check-list">
           <label class="check-item">
             <input type="checkbox" id="chk-s1" />
@@ -191,8 +207,8 @@
             <span><strong>方案3（忙时/兜底其余方案）：</strong>未命中前两项时从通用短语库抽取</span>
           </label>
           <label class="check-item">
-            <input type="checkbox" id="chk-voice" />
-            <span><strong>试验性语音识别辅助：</strong>浏览器支持时结合主播语音关键词触发</span>
+            <input type="checkbox" id="chk-gift" />
+            <span><strong>感谢礼物（与方案3同级兜底）：</strong>有待感谢礼物优先感谢，无礼物走方案3</span>
           </label>
           <div class="row" style="margin-top: 4px;">
             <label class="check-item" style="flex: 1;">
@@ -208,7 +224,7 @@
       </div>
 
       <div class="card">
-        <h2>3. 控场节奏与栏目表达式</h2>
+        <h2>3. 控场节奏与栏目表达式（多选 + 上下移动）</h2>
         <div style="margin-bottom: 12px;">
           <div style="color:#cbd5e1; margin-bottom:6px;">发评论速率（默认 11~14 条/分）：</div>
           <div class="num-group">
@@ -230,16 +246,15 @@
         </div>
 
         <div>
-          <div class="between" style="margin-bottom:6px;">
-            <span style="color:#cbd5e1;">手动方案 / 栏目表达式（支持 + 拼接 / 分隔）：</span>
-          </div>
+          <div style="color:#cbd5e1; margin-bottom:6px;">手动方案 / 栏目表达式（可勾选启用 + ↑↓ 调整顺序）：</div>
+          <div id="expr-visual-list" class="expr-box-list"></div>
           <input type="text" id="col-expr-input" placeholder="例：@氛围1#夸主播/@关注#关注迪/@PK#冲刺" />
           <div id="quick-expr-bar" class="row" style="margin-top: 8px; gap: 6px;"></div>
         </div>
       </div>
     </div>
 
-    <!-- 4. 分栏目短语库（支持可视化逐条编辑 + 批量粘贴导入） -->
+    <!-- 4. 分栏目短语库 -->
     <div class="card">
       <h2>
         <span>4. 当前账号独立短语库（分栏目管理）</span>
@@ -249,24 +264,20 @@
         </div>
       </h2>
 
-      <!-- 栏目筛选标签 -->
       <div id="col-tags-bar" class="col-tags"></div>
 
-      <!-- 单条添加栏 -->
       <div class="row" style="margin-bottom: 8px;">
         <input type="text" id="new-phrase-col" placeholder="栏目名（如：氛围1 / 关注 / PK）" style="width: 170px;" />
         <input type="text" id="new-phrase-text" placeholder="输入新短语内容，回车或点右侧添加..." style="flex: 1; min-width: 200px;" />
         <button id="btn-add-phrase" class="btn-blue">+ 添加短语</button>
       </div>
 
-      <!-- 模式A：可视化列表（可单条修改、复制、删除） -->
       <div id="visual-phrase-box">
         <div id="phrase-list" class="phrase-list"></div>
       </div>
 
-      <!-- 模式B：批量文本模式（兼容每行“栏目|短语”） -->
       <div id="raw-phrase-box" style="display: none;">
-        <textarea id="phrases-textarea" placeholder="每行一条，格式：栏目|短语内容&#10;例如：&#10;氛围1|冲冲冲！迪家军最棒！&#10;关注|新来的家人们点点关注灯牌~"></textarea>
+        <textarea id="phrases-textarea" placeholder="每行一条，格式：栏目|短语内容&#10;例如：&#10;氛围1|冲冲冲！迪家军最棒！&#10;关注|感谢关注，点点小红心~"></textarea>
       </div>
 
       <div class="hint">格式说明：每条短语归属于一个“小栏目”，上方表达式填写 <code>@栏目名#触发词</code> 即可按栏目精准调度。</div>
@@ -299,6 +310,38 @@
     let selectedColFilter = 'ALL';
     let isRawMode = false;
 
+    function parseExprItems(exprStr) {
+      const tokens = String(exprStr || '')
+        .split(/[\/,，;；]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (!tokens.length) {
+        return [
+          { col: '氛围1', kw: '夸主播', enabled: true },
+          { col: '关注', kw: '关注迪', enabled: true }
+        ];
+      }
+      return tokens.map(raw => {
+        let enabled = true;
+        let clean = raw;
+        if (clean.startsWith('[OFF]')) {
+          enabled = false;
+          clean = clean.slice(5).trim();
+        }
+        const m = clean.match(/^@?([^#]+)(?:#(.+))?$/);
+        const col = m ? m[1].trim() : clean;
+        const kw = m && m[2] ? m[2].trim() : col;
+        return { col, kw, enabled };
+      });
+    }
+
+    function serializeExprItems(items) {
+      return (items || [])
+        .filter(it => it && it.col)
+        .map(it => `${it.enabled === false ? '[OFF]' : ''}@${it.col}${it.kw ? '#' + it.kw : ''}`)
+        .join('/');
+    }
+
     function makeAcc(id, name) {
       return {
         id,
@@ -309,8 +352,8 @@
         schemes: {
           columnPriority: true,
           autoRecognize: true,
-          otherScheme: false,
-          voiceAssist: false
+          otherScheme: true,
+          giftThanks: true
         },
         columnExpr: '@氛围1#夸主播/@关注#关注迪',
         phrasesRaw: '氛围1|冲冲冲！迪家军最棒！\n氛围1|迪迪太绝了，排面拉满！\n关注|感谢关注，点点小红心~',
@@ -384,7 +427,6 @@
       document.getElementById('status-bar').textContent = msg;
     }
 
-    // 解析 phrasesRaw 为结构化数组
     function parseLines(raw) {
       return String(raw || '')
         .split(/\r?\n/)
@@ -406,6 +448,56 @@
         .join('\n');
     }
 
+    function renderExprVisual(exprStr) {
+      const box = document.getElementById('expr-visual-list');
+      const items = parseExprItems(exprStr);
+      box.innerHTML = items.map((it, idx) => `
+        <div class="expr-card-row" data-idx="${idx}">
+          <input type="checkbox" class="expr-chk" ${it.enabled !== false ? 'checked' : ''} />
+          <span style="flex:1;"><strong>@${it.col}</strong>${it.kw ? `<span style="color:var(--muted);">#${it.kw}</span>` : ''}</span>
+          <button type="button" class="btn-ghost btn-sm expr-up">↑</button>
+          <button type="button" class="btn-ghost btn-sm expr-down">↓</button>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('.expr-card-row').forEach(row => {
+        const idx = Number(row.getAttribute('data-idx'));
+        row.querySelector('.expr-chk').addEventListener('change', (e) => {
+          const cur = parseExprItems(document.getElementById('col-expr-input').value);
+          if (cur[idx]) {
+            cur[idx].enabled = !!e.target.checked;
+            const next = serializeExprItems(cur);
+            document.getElementById('col-expr-input').value = next;
+            renderExprVisual(next);
+            collectForm();
+            saveLocal();
+          }
+        });
+        row.querySelector('.expr-up').addEventListener('click', () => {
+          const cur = parseExprItems(document.getElementById('col-expr-input').value);
+          if (idx > 0) {
+            [cur[idx - 1], cur[idx]] = [cur[idx], cur[idx - 1]];
+            const next = serializeExprItems(cur);
+            document.getElementById('col-expr-input').value = next;
+            renderExprVisual(next);
+            collectForm();
+            saveLocal();
+          }
+        });
+        row.querySelector('.expr-down').addEventListener('click', () => {
+          const cur = parseExprItems(document.getElementById('col-expr-input').value);
+          if (idx < cur.length - 1) {
+            [cur[idx], cur[idx + 1]] = [cur[idx + 1], cur[idx]];
+            const next = serializeExprItems(cur);
+            document.getElementById('col-expr-input').value = next;
+            renderExprVisual(next);
+            collectForm();
+            saveLocal();
+          }
+        });
+      });
+    }
+
     function collectForm() {
       const acc = currentAcc();
       const newName = document.getElementById('acc-name-input').value.trim();
@@ -415,7 +507,7 @@
         columnPriority: document.getElementById('chk-s1').checked,
         autoRecognize: document.getElementById('chk-s2').checked,
         otherScheme: document.getElementById('chk-s3').checked,
-        voiceAssist: document.getElementById('chk-voice').checked
+        giftThanks: document.getElementById('chk-gift').checked
       };
       acc.realSend = document.getElementById('chk-real-send').checked;
       acc.autoResume = document.getElementById('chk-auto-resume').checked;
@@ -446,7 +538,6 @@
       const items = parseLines(acc.phrasesRaw);
       const cols = Array.from(new Set(items.map(i => i.col)));
 
-      // 渲染栏目筛选标签
       const tagsBar = document.getElementById('col-tags-bar');
       const allTags = ['ALL', ...cols];
       if (!allTags.includes(selectedColFilter)) selectedColFilter = 'ALL';
@@ -466,7 +557,6 @@
         });
       });
 
-      // 渲染表达式快捷插入按钮
       const quickBar = document.getElementById('quick-expr-bar');
       quickBar.innerHTML = cols.map(c =>
         `<button type="button" class="btn-ghost btn-sm" data-insert-col="${c}">+ @${c}</button>`
@@ -477,12 +567,12 @@
           const inp = document.getElementById('col-expr-input');
           const token = `@${c}#${c}`;
           inp.value = inp.value ? `${inp.value}/${token}` : token;
+          renderExprVisual(inp.value);
           collectForm();
           saveLocal();
         });
       });
 
-      // 渲染可视化短语列表
       const listEl = document.getElementById('phrase-list');
       const filtered = selectedColFilter === 'ALL' ? items : items.filter(i => i.col === selectedColFilter);
 
@@ -547,7 +637,7 @@
       document.getElementById('chk-s1').checked = !!acc.schemes?.columnPriority;
       document.getElementById('chk-s2').checked = !!acc.schemes?.autoRecognize;
       document.getElementById('chk-s3').checked = !!acc.schemes?.otherScheme;
-      document.getElementById('chk-voice').checked = !!acc.schemes?.voiceAssist;
+      document.getElementById('chk-gift').checked = acc.schemes?.giftThanks !== false;
       document.getElementById('chk-real-send').checked = acc.realSend !== false;
       document.getElementById('chk-auto-resume').checked = acc.autoResume !== false;
 
@@ -556,6 +646,7 @@
       document.getElementById('switch-min').value = acc.switchMin ?? 5;
       document.getElementById('switch-max').value = acc.switchMax ?? 10;
       document.getElementById('col-expr-input').value = acc.columnExpr || '';
+      renderExprVisual(acc.columnExpr || '');
 
       document.getElementById('chk-remote-enable').checked = !!store.remote?.enabled;
       document.getElementById('gist-id-input').value = store.remote?.gistId || '';
@@ -668,7 +759,6 @@
       }
     }
 
-    // 事件绑定
     document.getElementById('acc-select').addEventListener('change', (e) => {
       collectForm();
       saveLocal();
@@ -704,6 +794,45 @@
       };
       saveLocal();
       setStatus(`已将「${src.name}」的短语库和方案复制给「${store.accounts[tid].name}」`);
+    });
+
+    document.getElementById('btn-batch-start').addEventListener('click', () => {
+      collectForm();
+      Object.values(store.accounts).forEach(a => { a.running = true; });
+      saveAndPush(false);
+    });
+
+    document.getElementById('btn-batch-stop').addEventListener('click', () => {
+      collectForm();
+      Object.values(store.accounts).forEach(a => { a.running = false; });
+      saveAndPush(false);
+    });
+
+    document.getElementById('btn-batch-realsend-on').addEventListener('click', () => {
+      collectForm();
+      Object.values(store.accounts).forEach(a => { a.realSend = true; });
+      saveAndPush(false);
+    });
+
+    document.getElementById('btn-batch-sync-schemes').addEventListener('click', () => {
+      collectForm();
+      const src = currentAcc();
+      Object.values(store.accounts).forEach(a => {
+        if (a.id === src.id) return;
+        a.realSend = src.realSend;
+        a.autoResume = src.autoResume;
+        a.schemes = { ...src.schemes };
+        a.columnExpr = src.columnExpr;
+        a.rateMin = src.rateMin;
+        a.rateMax = src.rateMax;
+        a.switchMin = src.switchMin;
+        a.switchMax = src.switchMax;
+      });
+      saveAndPush(false);
+    });
+
+    document.getElementById('col-expr-input').addEventListener('change', (e) => {
+      renderExprVisual(e.target.value);
     });
 
     document.getElementById('btn-remote-run').addEventListener('click', () => {
